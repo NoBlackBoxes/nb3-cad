@@ -33,7 +33,7 @@ body = [0, 0, 0]                  # main PCB: the reference everything else is m
 
 # =================== SCREWS ENTERING FROM UNDER THE BODY ===================
 
-pi_screw_bot  = [0, 0, -28]       # hold the two FRONT Pi standoffs, straight down
+pi_screw_bot  = [0, 0, -28]       # hold the four lower Pi standoffs, straight down
 pwr_screw_bot = [0, 0, -28]       # hold the power-board standoffs, straight down
 
 
@@ -41,7 +41,7 @@ pwr_screw_bot = [0, 0, -28]       # hold the power-board standoffs, straight dow
 
 pwr_standoff  = [0, 0, 14, "#666699"] # four 7 mm standoffs standing on the body, up
 power         = [0, 0, 35, "#ffd6a5"] # the board itself, up
-pwr_screw_top = [0, 0, 46]        # screws from above through the board, up
+pwr_nut_top   = [0, 0, 46]        # nuts on the male studs above the board, up
 
 
 # ============================ RASPBERRY PI STACK ============================
@@ -54,7 +54,7 @@ pi_upper = [0, 0, 78, "#666699"] # 20 mm standoffs between Pi and cortex plate, 
 # ============== CORTEX PLATE (acrylic) AND WHAT SITS ON IT ==============
 
 cortex       = [0, 0, 104]        # the acrylic plate, up
-cortex_screw = [0, 0, 138]        # long screws from above, down through plate and Pi stacks
+cortex_screw = [0, 0, 138]        # short screws through the plate into the upper standoffs
 coral_screw  = [0, 0, 66]         # screws coming UP from under the plate through the Coral
 coral        = [0, 0, 126]        # Coral USB Accelerator, up
 coral_nut    = [0, 0, 150]        # nuts on top of the Coral, up
@@ -72,15 +72,15 @@ camera_nut       = [0, -22, 128]  # nuts behind the camera plate: up AND 22 mm t
 
 # ============================ SPEAKER (front) ============================
 
-spk_dome      = [0, 0, -28]       # nylon domed caps under the body, down
+spk_screw_bot = [0, 0, -28]       # short screws into the standoffs from under the body
 spk_standoff  = [0, 0, 14, "#666699"] # 7 mm standoffs under the speaker bracket, up
 spk_bracket   = [0, 0, 34]        # acrylic speaker bracket, up
 spk_screw     = [0, 0, 60]        # screws from above through the bracket, up
 spk_hexstand  = [0, 14, 34, "#666699"] # hex standoffs pointing forward: up, 14 mm forward
 spk_frame     = [0, 34, 34]       # vertical speaker frame: up, 34 mm forward
 speaker       = [0, 62, 34]       # the speaker: up, 62 mm forward (furthest out)
-spk_hexscrew  = [0, 48, 34]       # screws through the frame into the hex standoffs
-spk_hexnut    = [0, -6, 34]       # nuts behind the bracket: up, 6 mm toward the rear
+spk_hexscrew  = [0, 48, 34]       # short screws through the frame into the female ends
+spk_square_nut = [0, -6, 34]      # captive square nuts in the bracket T-slots
 spk_ear_screw = [0, 78, 34]       # speaker ear screws, in front of the speaker
 spk_ear_nut   = [0, 14, 34]       # speaker ear nuts, behind the frame
 

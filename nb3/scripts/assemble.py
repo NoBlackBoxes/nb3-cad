@@ -8,7 +8,7 @@ import cadquery as cq
 from cadquery import Vector as V
 
 import parts as P
-from parts import (box, cyl, cut, fuse, screw, standoff, nut, square_nut, dome_cap, W, PCB_T, ACRYLIC_T,
+from parts import (box, cyl, cut, fuse, screw, standoff, male_female_standoff, nut, square_nut, W, PCB_T, ACRYLIC_T,
                    CX, CY0, board_plate, board_components, load_board, smd_socket, pin_header,
                    fp_nodes, crtyd_local, fp_world_rect)
 import geom2d as g2
@@ -86,9 +86,13 @@ def build_power():
         add(f'power_{ref}', shp, 'power', 'comp')
     for i, (kx, ky) in enumerate(PWR_HOLES_K):
         X, Y = W(kx, ky)
-        add(f'pwr_standoff7_{i}', standoff((X, Y, Z_BODY_TOP), (0, 0, 1), SO7), 'pwr_standoff', 'standoff')
+        add(f'pwr_standoff7_{i}', male_female_standoff(
+            (X, Y, Z_BODY_TOP), (0, 0, 1), SO7
+        ), 'pwr_standoff', 'standoff')
         add(f'pwr_screw_bot_{i}', screw((X, Y, 0.0), (0, 0, 1), 6.0), 'pwr_screw_bot', 'screw')
-        add(f'pwr_screw_top_{i}', screw((X, Y, Z_PWR_BOARD + PCB_T), (0, 0, -1), 6.0), 'pwr_screw_top', 'screw')
+        add(f'pwr_nut_top_{i}', nut(
+            (X, Y, Z_PWR_BOARD + PCB_T), (0, 0, 1)
+        ), 'pwr_nut_top', 'nut')
 
 
 # ================================================================== CHARGER (underside, AA holders kept, cells omitted)
@@ -149,14 +153,21 @@ def build_pi():
     add('pi4_soc', pbox(26.0, 41.0, 17.0, 32.0, t, t + 2.4), 'pi', 'comp')
     # microSD socket underneath the front edge
     add('pi4_sd', pbox(-2.0, 11.0, 22.0, 34.0, z0 - 1.5, z0), 'pi', 'comp')
-    # lower and upper 20 mm standoffs + screws
+    # The lower male-female posts support the Pi and pass through its PCB. The
+    # female-female upper posts screw onto those studs like nuts, clamp the Pi,
+    # and provide the female thread for the cortex-plate screws.
     for i, (kx, ky) in enumerate(PI_HOLES_K):
         X, Y = W(kx, ky)
-        add(f'pi_lower20_{i}', standoff((X, Y, Z_BODY_TOP), (0, 0, 1), SO20), 'pi_lower', 'standoff')
+        add(f'pi_lower20_{i}', male_female_standoff(
+            (X, Y, Z_BODY_TOP), (0, 0, 1), SO20
+        ), 'pi_lower', 'standoff')
         add(f'pi_upper20_{i}', standoff((X, Y, Z_PI + PI_T), (0, 0, 1), SO20), 'pi_upper', 'standoff')
-        add(f'cortex_screw_{i}', screw((X, Y, Z_CORTEX + ACRYLIC_T), (0, 0, -1), 30.0), 'cortex_screw', 'screw')
-        if ky < 80:    # front holes: short screw from under the body
-            add(f'pi_screw_bot_{i}', screw((X, Y, 0.0), (0, 0, 1), 6.5), 'pi_screw_bot', 'screw')
+        add(f'cortex_screw_{i}', screw(
+            (X, Y, Z_CORTEX + ACRYLIC_T), (0, 0, -1), 6.0
+        ), 'cortex_screw', 'screw')
+        add(f'pi_screw_bot_{i}', screw(
+            (X, Y, 0.0), (0, 0, 1), 6.0
+        ), 'pi_screw_bot', 'screw')
 
 
 # ================================================================== CORTEX PLATE, CAMERA, CORAL
@@ -235,8 +246,12 @@ def build_front():
     for i, kx in enumerate((94.5, 154.5)):
         X = kx - CX
         add(f'spk_standoff7_{i}', standoff((X, Yh, Z_BODY_TOP), (0, 0, 1), SO7), 'spk_standoff', 'standoff')
-        add(f'spk_dome_{i}', dome_cap((X, Yh, 0.0), (0, 0, -1)), 'spk_dome', 'nut')
-        add(f'spk_screw_{i}', screw((X, Yh, Z_B + ACRYLIC_T), (0, 0, -1), 14.0), 'spk_screw', 'screw')
+        add(f'spk_screw_bot_{i}', screw(
+            (X, Yh, 0.0), (0, 0, 1), 6.0
+        ), 'spk_screw_bot', 'screw')
+        add(f'spk_screw_{i}', screw(
+            (X, Yh, Z_B + ACRYLIC_T), (0, 0, -1), 6.0
+        ), 'spk_screw', 'screw')
 
     # speaker frame: vertical plate, 7 mm hex standoffs from the bracket's T-slots
     z_ax = Z_B + ACRYLIC_T / 2
@@ -248,9 +263,17 @@ def build_front():
     fr = rotx(fr, 90).translate(V(0, y_back + ACRYLIC_T, z_ax))
     add('speaker_frame', fr, 'spk_frame', 'acrylic')
     for i, sx in enumerate((-31.5, 31.5)):
-        add(f'spk_hexstand_{i}', standoff((sx, y_front, z_ax), (0, 1, 0), SO7), 'spk_hexstand', 'standoff')
-        add(f'spk_hexscrew_{i}', screw((sx, y_back + ACRYLIC_T, z_ax), (0, -1, 0), 16.0), 'spk_hexscrew', 'screw')
-        add(f'spk_hexnut_{i}', nut((sx, y_front - 5.0, z_ax), (0, 1, 0)), 'spk_hexnut', 'nut')
+        # Female end faces the frame. The male end points into the bracket's
+        # T-slot and is retained by a captive square nut.
+        add(f'spk_hexstand_{i}', male_female_standoff(
+            (sx, y_back, z_ax), (0, -1, 0), SO7
+        ), 'spk_hexstand', 'standoff')
+        add(f'spk_hexscrew_{i}', screw(
+            (sx, y_back + ACRYLIC_T, z_ax), (0, -1, 0), 6.0
+        ), 'spk_hexscrew', 'screw')
+        add(f'spk_square_nut_{i}', square_nut(
+            (sx, y_front - 5.0, z_ax), (0, 1, 0)
+        ), 'spk_square_nut', 'nut')
     # speaker (29 x 32 body through the window, flange + ears on the front face)
     yfront = y_back + ACRYLIC_T
     sp = box(-14.5, 14.5, yfront - 15.0, yfront, z_ax - 16.0, z_ax + 16.0)

@@ -86,7 +86,21 @@ def screw(head_at, d, L, dia=2.5, head_d=5.0, head_h=1.7):
 
 
 def standoff(p, d, L, af=5.0, bore=2.5):
+    """Female-female hex standoff; threads are represented by a clearance bore."""
     return hex_prism(af, p, d, L, bore)
+
+
+def male_female_standoff(p, d, L, stud=6.0, af=5.0, bore=2.5):
+    """Hex standoff with a female bore at ``p`` and a male stud after its body.
+
+    Threads are not modelled. The solid stud makes the mounting direction and
+    assembled stack unambiguous in both the STEP and exploded illustration.
+    """
+    axis = V(*d).normalized()
+    end = V(*p) + axis * L
+    body = hex_prism(af, p, d, L, bore)
+    male = cq.Solid.makeCylinder(bore / 2, stud, end, axis)
+    return fuse(body, male)
 
 
 def nut(p, d, t=2.0, af=5.0, bore=2.5):
