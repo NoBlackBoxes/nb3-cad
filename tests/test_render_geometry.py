@@ -16,6 +16,7 @@ from render import (  # noqa: E402
     pcb_top_surface,
     projected_silhouette,
     tess,
+    visible_object_outlines,
     visible_pcb_geometry,
 )
 
@@ -75,6 +76,17 @@ class RenderGeometryTests(unittest.TestCase):
 
         self.assertAlmostEqual(visible.area, 96.0)
         self.assertAlmostEqual(contour.length, 38.0)
+
+    def test_object_outlines_exclude_internal_edges(self):
+        silhouette = polygon_box(0, 0, 10, 10)
+        edges = [
+            [(0, 0), (10, 0)],
+            [(2, 2), (8, 2)],
+        ]
+
+        outlines = visible_object_outlines(edges, [silhouette])
+
+        self.assertEqual(outlines, [[(0, 0), (10, 0)]])
 
 
 if __name__ == "__main__":

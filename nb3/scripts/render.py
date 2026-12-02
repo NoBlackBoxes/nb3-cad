@@ -16,7 +16,7 @@ from OCP.TopoDS import TopoDS
 from OCP.BRepAdaptor import BRepAdaptor_Curve
 from OCP.GCPnts import GCPnts_QuasiUniformDeflection
 from shapely.errors import GEOSException
-from shapely.geometry import Polygon
+from shapely.geometry import Point, Polygon
 from shapely.validation import make_valid
 from shapely.ops import unary_union
 import assemble as A
@@ -24,10 +24,13 @@ from layout import DEFAULT_LAYOUT, LayoutError, load_layout, report_layout
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'out')
 os.makedirs(OUT, exist_ok=True)
-PCB_TOP_FILL = '#e6e6e6'
-PCB_PLANE_EPS = 0.05
-PCB_SURFACE_HEAL = 0.01
-PCB_CONTOUR_WIDTH = 1.05
+# PCB and line-art appearance. Width is in SVG units; geometry tolerances are
+# in projected CAD millimetres.
+PCB_TOP_FILL = '#e6e6e6'       # Light-gray top faces; use '#ffffff' for white.
+PCB_PLANE_EPS = 0.05             # Ignore blockers no more than this far above a PCB.
+PCB_SURFACE_HEAL = 0.01          # Close hairline gaps in tessellated PCB surfaces.
+OBJECT_OUTLINE_WIDTH = 1.05      # Medium stroke for each visible object boundary.
+OBJECT_OUTLINE_TOLERANCE = 0.12  # Match HLR edges to tessellated object boundaries.
 
 def select(parts, groups):
     """Keep only parts whose assembly group is enabled by the layout."""
@@ -124,6 +127,44 @@ def projected_silhouette(tris):
         if pg.area > 1e-6:
             polys.append(pg)
     return safe_union(polys)
+
+
+def visible_object_outlines(edges, silhouettes, tolerance=OBJECT_OUTLINE_TOLERANCE):
+    """Return visible HLR edge runs that bound an individual object.
+
+    The edges have already been clipped by the hidden-line renderer, so this
+    only classifies them. Internal edges remain in the thin-line layer while
+    runs close to any part's projected exterior are overdrawn at the object
+    outline weight.
+    """
+    exteriors = [
+        polygon.exterior
+        for silhouette in silhouettes
+        for polygon in polygon_parts(silhouette)
+    ]
+    if not exteriors:
+        return []
+    outline_band = safe_union(exteriors).buffer(
+        tolerance, cap_style='flat', join_style='mitre'
+    )
+    runs = []
+    for edge in edges:
+        run = []
+        for start, end in zip(edge, edge[1:]):
+            midpoint = Point(
+                (start[0] + end[0]) / 2,
+                (start[1] + end[1]) / 2,
+            )
+            if outline_band.covers(midpoint):
+                if not run:
+                    run.append(start)
+                run.append(end)
+            elif run:
+                runs.append(run)
+                run = []
+        if run:
+            runs.append(run)
+    return runs
 
 
 def clipped_silhouette(tris, axis, plane, eps=0.0):
@@ -390,21 +431,20 @@ def main(png_px=7000, layout_path=DEFAULT_LAYOUT):
     edges = hlr_edges(comp)
     print('edges', len(edges), flush=True)
 
-    # silhouettes for the heavy exterior contour + z-buffer
+    # Per-object silhouettes classify visible bounding edges; meshes also feed
+    # the PCB fill occlusion and dashed-line z-buffer.
     tris_all = []
-    polys = []
+    object_silhouettes = []
     meshed_items = []
     for p, sh, d in items:
         t = tess(sh)
         meshed_items.append((p, sh, d, t))
         tris_all += t
-        for a, b, c in t:
-            pa, pb, pc = (proj(q)[0] for q in (a, b, c))
-            pg = Polygon([pa, pb, pc])
-            if pg.area > 1e-6: polys.append(pg)
+        object_silhouettes.append(projected_silhouette(t))
     print('tris', len(tris_all), flush=True)
-    sil = safe_union(polys).buffer(0.01).buffer(-0.01)
-    board_fills, board_contours = pcb_fills(meshed_items)
+    object_outlines = visible_object_outlines(edges, object_silhouettes)
+    print('object outline runs', len(object_outlines), flush=True)
+    board_fills, _ = pcb_fills(meshed_items)
     zb = ZBuf(tris_all)
     print('zbuf done', flush=True)
 
@@ -422,7 +462,7 @@ def main(png_px=7000, layout_path=DEFAULT_LAYOUT):
     Wd, Ht = x1 - x0, y1 - y0
     S = 6.0
     def tx(q): return ((q[0] - x0) * S, (y1 - q[1]) * S)
-    thin, thick = 0.45, 1.5
+    thin = 0.45
     svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{Wd*S:.0f}" height="{Ht*S:.0f}" viewBox="0 0 {Wd*S:.0f} {Ht*S:.0f}">',
            '<rect width="100%" height="100%" fill="#ffffff"/>',
            f'<g fill="{PCB_TOP_FILL}" stroke="none" fill-rule="evenodd">']
@@ -436,16 +476,10 @@ def main(png_px=7000, layout_path=DEFAULT_LAYOUT):
         pts = [tx(q) for q in e]
         svg.append('<polyline points="' + ' '.join(f'{x:.2f},{y:.2f}' for x, y in pts) + '"/>')
     svg.append('</g>')
-    svg.append(f'<g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="{PCB_CONTOUR_WIDTH}">')
-    for geometry in board_contours:
-        svg_lines(geometry, tx, svg)
-    svg.append('</g>')
-    svg.append(f'<g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="{thick}">')
-    geoms = list(sil.geoms) if hasattr(sil, 'geoms') else [sil]
-    for g in geoms:
-        for ring in [g.exterior] + list(g.interiors):
-            pts = [tx(q) for q in ring.coords]
-            svg.append('<polyline points="' + ' '.join(f'{x:.2f},{y:.2f}' for x, y in pts) + '"/>')
+    svg.append(f'<g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="{OBJECT_OUTLINE_WIDTH}">')
+    for edge in object_outlines:
+        pts = [tx(q) for q in edge]
+        svg.append('<polyline points="' + ' '.join(f'{x:.2f},{y:.2f}' for x, y in pts) + '"/>')
     svg.append('</g>')
     svg.append(f'<g fill="none" stroke="#000" stroke-width="{thin}" stroke-linecap="butt" stroke-dasharray="6 4">')
     for a, b in dashes:

@@ -7,3 +7,5 @@ __pycache__/
 
 # Generated CAD and render outputs
 nb3/out/
+
+AGENTS.md
