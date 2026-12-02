@@ -1,0 +1,81 @@
+"""Focused tests for projected PCB fill geometry."""
+
+from pathlib import Path
+import sys
+import unittest
+
+import cadquery as cq
+from shapely.geometry import box as polygon_box
+
+
+SCRIPTS = Path(__file__).resolve().parents[1] / "nb3" / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+
+from render import (  # noqa: E402
+    clipped_silhouette,
+    pcb_top_surface,
+    projected_silhouette,
+    tess,
+    visible_pcb_geometry,
+)
+
+
+class RenderGeometryTests(unittest.TestCase):
+    def test_clipped_silhouette_omits_geometry_behind_board_plane(self):
+        triangle = ((0, 0, -1), (3, 0, 1), (0, 3, 1))
+
+        whole = projected_silhouette([triangle])
+        clipped = clipped_silhouette([triangle], axis=2, plane=0, eps=0)
+
+        self.assertFalse(clipped.is_empty)
+        self.assertLess(clipped.area, whole.area)
+
+    def test_clipped_silhouette_omits_fully_hidden_triangle(self):
+        triangle = ((0, 0, -2), (3, 0, -1), (0, 3, -1))
+
+        clipped = clipped_silhouette([triangle], axis=2, plane=0, eps=0)
+
+        self.assertTrue(clipped.is_empty)
+
+    def test_clipped_silhouette_preserves_foreground_triangle(self):
+        triangle = ((0, 0, 1), (3, 0, 1), (0, 3, 1))
+
+        whole = projected_silhouette([triangle])
+        clipped = clipped_silhouette([triangle], axis=2, plane=0, eps=0)
+
+        self.assertAlmostEqual(clipped.area, whole.area)
+
+    def test_default_clip_keeps_component_face_on_board_plane(self):
+        component = cq.Workplane("XY").box(
+            10, 6, 4, centered=(True, True, False)
+        ).val()
+        triangles = tess(component)
+
+        whole = projected_silhouette(triangles)
+        clipped = clipped_silhouette(triangles, axis=2, plane=0)
+
+        self.assertAlmostEqual(clipped.area, whole.area)
+
+    def test_pcb_surface_uses_main_board_plane_when_components_are_fused(self):
+        board = cq.Workplane("XY").box(20, 10, 1, centered=(True, True, False))
+        component = cq.Workplane("XY").box(2, 2, 3, centered=(True, True, False))
+        fused_shape = board.union(component).val()
+
+        surface, axis, plane = pcb_top_surface(fused_shape)
+
+        self.assertEqual(axis, 2)
+        self.assertAlmostEqual(plane, 1.0)
+        self.assertFalse(surface.is_empty)
+
+    def test_pcb_contour_excludes_edge_hidden_by_blocker(self):
+        surface = polygon_box(0, 0, 10, 10)
+        blocker = polygon_box(4, -1, 6, 2)
+
+        visible, contour = visible_pcb_geometry(surface, [blocker])
+
+        self.assertAlmostEqual(visible.area, 96.0)
+        self.assertAlmostEqual(contour.length, 38.0)
+
+
+if __name__ == "__main__":
+    unittest.main()

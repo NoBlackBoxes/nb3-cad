@@ -15,13 +15,19 @@ from OCP.TopExp import TopExp_Explorer
 from OCP.TopoDS import TopoDS
 from OCP.BRepAdaptor import BRepAdaptor_Curve
 from OCP.GCPnts import GCPnts_QuasiUniformDeflection
+from shapely.errors import GEOSException
 from shapely.geometry import Polygon
+from shapely.validation import make_valid
 from shapely.ops import unary_union
 import assemble as A
 from layout import DEFAULT_LAYOUT, LayoutError, load_layout, report_layout
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'out')
 os.makedirs(OUT, exist_ok=True)
+PCB_TOP_FILL = '#e6e6e6'
+PCB_PLANE_EPS = 0.05
+PCB_SURFACE_HEAL = 0.01
+PCB_CONTOUR_WIDTH = 1.05
 
 def select(parts, groups):
     """Keep only parts whose assembly group is enabled by the layout."""
@@ -95,6 +101,174 @@ def tess(shape, tol=0.08):
                 tris.append((pts[a - 1], pts[b - 1], pts[c - 1]))
         exp.Next()
     return tris
+
+
+def safe_union(geometries):
+    """Union projected geometry, repairing invalid inputs if GEOS rejects them."""
+    geometries = [geometry for geometry in geometries if not geometry.is_empty]
+    if not geometries:
+        return Polygon()
+    try:
+        return unary_union(geometries)
+    except GEOSException:
+        repaired = [make_valid(geometry) for geometry in geometries]
+        return unary_union(repaired, grid_size=1e-6)
+
+
+def projected_silhouette(tris):
+    """Return the 2-D projected union of a triangle mesh."""
+    polys = []
+    for a, b, c in tris:
+        pa, pb, pc = (proj(q)[0] for q in (a, b, c))
+        pg = Polygon([pa, pb, pc])
+        if pg.area > 1e-6:
+            polys.append(pg)
+    return safe_union(polys)
+
+
+def clipped_silhouette(tris, axis, plane, eps=0.0):
+    """Project only mesh geometry lying in front of an axis-aligned PCB plane."""
+    limit = plane + eps
+    polys = []
+    for tri in tris:
+        clipped = []
+        for a, b in zip(tri, tri[1:] + tri[:1]):
+            a_inside = a[axis] >= limit
+            b_inside = b[axis] >= limit
+            if a_inside:
+                clipped.append(a)
+            if a_inside != b_inside:
+                t = (limit - a[axis]) / (b[axis] - a[axis])
+                clipped.append(tuple(
+                    a[index] + t * (b[index] - a[index])
+                    for index in range(3)
+                ))
+        if len(clipped) < 3:
+            continue
+        polygon = Polygon([proj(point)[0] for point in clipped])
+        if polygon.area > 1e-6:
+            polys.append(polygon)
+    return safe_union(polys)
+
+
+def pcb_top_surface(shape):
+    """Return all coplanar viewer-facing top faces of a thin PCB."""
+    b = shape.BoundingBox()
+    axis = int(np.argmin([b.xlen, b.ylen, b.zlen]))
+    faces = []
+    for face in shape.Faces():
+        if face.geomType() != 'PLANE':
+            continue
+        normal = face.normalAt()
+        if (normal.x, normal.y, normal.z)[axis] > 0.9:
+            tris = tess(face, tol=0.04)
+            if tris:
+                coords = [point[axis] for tri in tris for point in tri]
+                faces.append((face.Area(), sum(coords) / len(coords), tris))
+    if not faces:
+        return Polygon(), axis, 0.0
+    _, plane, _ = max(faces, key=lambda candidate: candidate[0])
+    top_tris = [
+        tri
+        for _, candidate_plane, tris in faces
+        if abs(candidate_plane - plane) < 1e-4
+        for tri in tris
+    ]
+    surface = projected_silhouette(top_tris)
+    if not surface.is_empty:
+        surface = surface.buffer(PCB_SURFACE_HEAL).buffer(-PCB_SURFACE_HEAL)
+    return surface, axis, plane
+
+
+def polygon_parts(geometry):
+    """Return every Polygon contained in a projected geometry."""
+    if geometry.geom_type == 'Polygon':
+        return [geometry]
+    if hasattr(geometry, 'geoms'):
+        return [
+            polygon
+            for child in geometry.geoms
+            for polygon in polygon_parts(child)
+        ]
+    return []
+
+
+def visible_pcb_geometry(surface, blockers):
+    """Return a PCB's visible fill and its visible exterior perimeter."""
+    blocked = safe_union(blockers)
+    visible = surface if blocked.is_empty else surface.difference(blocked)
+    exterior = safe_union([
+        polygon.exterior for polygon in polygon_parts(surface)
+    ])
+    contour = exterior if blocked.is_empty else exterior.difference(blocked)
+    return visible, contour
+
+
+def pcb_fills(meshed_items):
+    """Return visible PCB surfaces and exterior contours."""
+    fills, contours = [], []
+    blocker_cache = {}
+    for part, shape, _, _ in meshed_items:
+        if part.kind != 'board':
+            continue
+        surface, axis, plane = pcb_top_surface(shape)
+        if surface.is_empty:
+            continue
+        blockers = []
+        for other, other_shape, _, other_tris in meshed_items:
+            if other is part:
+                continue
+            bounds = other_shape.BoundingBox()
+            high = (bounds.xmax, bounds.ymax, bounds.zmax)[axis]
+            if high > plane + PCB_PLANE_EPS:
+                cache_key = (id(other), axis, round(plane, 6))
+                blocker = blocker_cache.get(cache_key)
+                if blocker is None:
+                    blocker = clipped_silhouette(other_tris, axis, plane)
+                    blocker_cache[cache_key] = blocker
+                if blocker.intersects(surface):
+                    blockers.append(blocker)
+        visible, contour = visible_pcb_geometry(surface, blockers)
+        if not visible.is_empty:
+            fills.append(visible)
+        if not contour.is_empty:
+            contours.append(contour)
+    return fills, contours
+
+
+def svg_polygon_path(geometry, transform):
+    """Convert Polygon/MultiPolygon geometry to an even-odd SVG path."""
+    polygons = list(geometry.geoms) if hasattr(geometry, 'geoms') else [geometry]
+    commands = []
+    for polygon in polygons:
+        if not hasattr(polygon, 'exterior'):
+            continue
+        for ring in [polygon.exterior] + list(polygon.interiors):
+            points = [transform(point) for point in ring.coords]
+            if not points:
+                continue
+            commands.append(
+                'M ' + ' L '.join(f'{x:.2f} {y:.2f}' for x, y in points) + ' Z'
+            )
+    return ' '.join(commands)
+
+
+def svg_lines(geometry, transform, output):
+    """Append SVG polylines for LineString, MultiLineString, or collections."""
+    if geometry.is_empty:
+        return
+    if geometry.geom_type in ('LineString', 'LinearRing'):
+        points = [transform(point) for point in geometry.coords]
+        if len(points) > 1:
+            output.append(
+                '<polyline points="' +
+                ' '.join(f'{x:.2f},{y:.2f}' for x, y in points) +
+                '"/>'
+            )
+        return
+    if hasattr(geometry, 'geoms'):
+        for child in geometry.geoms:
+            svg_lines(child, transform, output)
 
 
 # ---------------------------------------------------------------- z-buffer for dashed-line visibility
@@ -219,15 +393,18 @@ def main(png_px=7000, layout_path=DEFAULT_LAYOUT):
     # silhouettes for the heavy exterior contour + z-buffer
     tris_all = []
     polys = []
+    meshed_items = []
     for p, sh, d in items:
         t = tess(sh)
+        meshed_items.append((p, sh, d, t))
         tris_all += t
         for a, b, c in t:
             pa, pb, pc = (proj(q)[0] for q in (a, b, c))
             pg = Polygon([pa, pb, pc])
             if pg.area > 1e-6: polys.append(pg)
     print('tris', len(tris_all), flush=True)
-    sil = unary_union(polys).buffer(0.01).buffer(-0.01)
+    sil = safe_union(polys).buffer(0.01).buffer(-0.01)
+    board_fills, board_contours = pcb_fills(meshed_items)
     zb = ZBuf(tris_all)
     print('zbuf done', flush=True)
 
@@ -245,14 +422,23 @@ def main(png_px=7000, layout_path=DEFAULT_LAYOUT):
     Wd, Ht = x1 - x0, y1 - y0
     S = 6.0
     def tx(q): return ((q[0] - x0) * S, (y1 - q[1]) * S)
-    lines = []
     thin, thick = 0.45, 1.5
     svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{Wd*S:.0f}" height="{Ht*S:.0f}" viewBox="0 0 {Wd*S:.0f} {Ht*S:.0f}">',
            '<rect width="100%" height="100%" fill="#ffffff"/>',
-           f'<g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="{thin}">']
+           f'<g fill="{PCB_TOP_FILL}" stroke="none" fill-rule="evenodd">']
+    for geometry in board_fills:
+        path = svg_polygon_path(geometry, tx)
+        if path:
+            svg.append(f'<path d="{path}"/>')
+    svg.append('</g>')
+    svg.append(f'<g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="{thin}">')
     for e in edges:
         pts = [tx(q) for q in e]
         svg.append('<polyline points="' + ' '.join(f'{x:.2f},{y:.2f}' for x, y in pts) + '"/>')
+    svg.append('</g>')
+    svg.append(f'<g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="{PCB_CONTOUR_WIDTH}">')
+    for geometry in board_contours:
+        svg_lines(geometry, tx, svg)
     svg.append('</g>')
     svg.append(f'<g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="{thick}">')
     geoms = list(sil.geoms) if hasattr(sil, 'geoms') else [sil]

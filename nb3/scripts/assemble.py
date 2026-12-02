@@ -190,7 +190,7 @@ def build_cortex():
     for (u, v) in [(4.5, 32.5), (25.5, 32.5), (4.5, 20.0), (25.5, 20.0)]:
         hs.append(cyl(1.1, (u - 15, yf - 1, zc0 + v), (0, 1, 0), 3))
     pcb = cut(pcb, *hs)
-    add('camera_pcb', pcb, 'camera', 'comp')
+    add('camera_pcb', pcb, 'camera', 'board')
     lens = box(-6.0, 6.0, yf + 1.0, yf + 9.0, zc0 + 12.5, zc0 + 24.5)
     barrel = cyl(4.2, (0, yf + 9.0, zc0 + 18.5), (0, 1, 0), 2.5)
     add('camera_lens', fuse(lens, barrel), 'camera', 'comp')
@@ -334,13 +334,15 @@ def build_breadboards_nano():
     Yn = Yh + 0.0
     z_n = z_top + 2.5
     pcb = box(-9.25, 9.25, Yn - 21.6, Yn + 21.6, z_n, z_n + 1.6)
-    parts = [pcb,
-             box(-3.7, 3.7, Yn - 25.0, Yn - 16.0, z_n + 1.6, z_n + 1.6 + 3.9),    # USB mini-B
-             box(-3.5, 3.5, Yn - 3.5, Yn + 3.5, z_n + 1.6, z_n + 2.8),             # ATmega328 (TQFP-32)
-             box(-2.0, 2.0, Yn - 10.5, Yn - 6.5, z_n + 1.6, z_n + 2.6),            # USB-serial IC
-             box(-1.8, 1.8, Yn + 14.0, Yn + 18.0, z_n + 1.6, z_n + 3.3)]           # reset switch
-    nano = fuse(*parts)
-    add('arduino_nano_pcb', nano, 'nano', 'board')
+    add('arduino_nano_pcb', pcb, 'nano', 'board')
+    add('nano_usb', box(-3.7, 3.7, Yn - 25.0, Yn - 16.0,
+                        z_n + 1.6, z_n + 1.6 + 3.9), 'nano', 'comp')
+    add('nano_mcu', box(-3.5, 3.5, Yn - 3.5, Yn + 3.5,
+                        z_n + 1.6, z_n + 2.8), 'nano', 'comp')
+    add('nano_usb_serial', box(-2.0, 2.0, Yn - 10.5, Yn - 6.5,
+                               z_n + 1.6, z_n + 2.6), 'nano', 'comp')
+    add('nano_reset', box(-1.8, 1.8, Yn + 14.0, Yn + 18.0,
+                          z_n + 1.6, z_n + 3.3), 'nano', 'comp')
     for s in (-7.62, 7.62):                                                         # 15-pin rows
         strip = box(s - 1.27, s + 1.27, Yn - 19.05, Yn + 19.05, z_n - 2.5, z_n)
         pins = [box(s - 0.32, s + 0.32, Yn - 19.05 + i * 2.54 - 0.32, Yn - 19.05 + i * 2.54 + 0.32, z_n - 8.5, z_n + 3.0)

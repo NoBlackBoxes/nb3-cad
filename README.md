@@ -87,8 +87,8 @@ uv run nb3 rebuild                  # clean and perform a full build
   `nb3/scripts/assemble.py`.
 - Change exploded spacing or omit groups in `nb3/layouts/full.toml`. Copy that
   file to create alternate layouts and select one with `--layout`.
-- Change projection, line weights, alignment lines, or SVG composition in
-  `nb3/scripts/render.py`.
+- Change projection, PCB surface color and contour weight, other line weights,
+  alignment lines, or SVG composition in `nb3/scripts/render.py`.
 - Keep authoritative KiCad, DXF, and photographic inputs in `nb3/src/`.
 - Keep downloaded third-party CAD models in `nb3/models/`. Currently, only the
   Adafruit half-size breadboard STEP is imported by the assembly.

@@ -1,94 +1,136 @@
-# Full NB3 exploded layout. Offsets are [dx, dy, dz] in millimetres.
-# Comment out a group to omit it from the SVG, PNG, and exploded STEP.
+# NB3 exploded layout.
+#
+# Each line is   group = [dx, dy, dz]   : how far that group is moved away from its assembled
+# position, in millimetres. [0, 0, 0] means "stays where it is assembled".
+#
+# HOW TO READ THE THREE NUMBERS (robot faces +Y; the view is isometric from front-right-above)
+#   +dz: UP the page; -dz: DOWN the page (the usual explosion axis)
+#   +dy: toward the robot's FRONT (right and down the page); -dy: toward the REAR
+#   +dx: toward the robot's RIGHT (left and down the page); -dx: toward the LEFT
+# Most groups only move straight up or down: dx = 0, dy = 0.
+# dx / dy are used only where a part has to slide sideways to come off (wheels, speaker, camera).
+#
+# COMMENT OUT a line (put # in front) to leave that group out of the SVG, PNG and exploded STEP.
 
 [output]
-# "selected" also omits commented groups from the assembled STEP.
-# Use "all" to keep every assembly group in NB3_assembled.step.
-assembled_step = "selected"
+# "selected": commented-out groups are also left out of NB3_assembled.step
+# "all":      NB3_assembled.step always contains every part
+assembled_step = "all"
 
 [groups]
-# Body
-body = [0, 0, 0]
 
-# Underside: charger
-# chg_screw = [0, 0, -80]
-# charger = [0, 0, -52]
-# chg_standoff = [0, 0, -28]
-# chg_screw_top = [0, 0, 14]
+# ============================== BODY ==============================
 
-# Screws entering from below the body
-pi_screw_bot = [0, 0, -28]
-pwr_screw_bot = [0, 0, -28]
+body = [0, 0, 0]                  # main PCB: the reference everything else is measured from
 
-# Power board
-pwr_standoff = [0, 0, 14]
-power = [0, 0, 30]
-pwr_screw_top = [0, 0, 46]
 
-# Raspberry Pi stack
-pi_lower = [0, 0, 14]
-pi = [0, 0, 60]
-pi_upper = [0, 0, 78]
+# ===================== UNDERSIDE: BATTERY-HOLDER BOARD (charger) =====================
+# Big 65 x 150 mm board with the AA holders, hanging below the body. Omitted in this layout.
 
-# Cortex plate and mounted components
-cortex = [0, 0, 104]
-cortex_screw = [0, 0, 138]
-coral_screw = [0, 0, 66]
-coral = [0, 0, 126]
-coral_nut = [0, 0, 150]
+# charger       = [0, 0, -52]     # the board, straight down
+# chg_standoff  = [0, 0, -28]     # four 20 mm standoffs between charger and body, straight down
+# chg_screw     = [0, 0, -80]     # screws entering from underneath the charger, straight down
+# chg_screw_top = [0, 0, 14]      # short screws on top of the body (front holes only), up
 
-# Camera
-camera_plate = [0, 0, 128]
-camera_clamp = [0, 0, 72]
-camera_clamp_nut = [0, 0, 150]
-camera = [0, 34, 128]
-camera_screw = [0, 52, 128]
-camera_nut = [0, -22, 128]
 
-# Speaker assembly
-spk_dome = [0, 0, -28]
-spk_standoff = [0, 0, 14]
-spk_bracket = [0, 0, 34]
-spk_screw = [0, 0, 60]
-spk_hexstand = [0, 14, 34]
-spk_frame = [0, 34, 34]
-speaker = [0, 62, 34]
-spk_hexscrew = [0, 48, 34]
-spk_hexnut = [0, -6, 34]
-spk_ear_screw = [0, 78, 34]
-spk_ear_nut = [0, 14, 34]
+# =================== SCREWS ENTERING FROM UNDER THE BODY ===================
 
-# Small boards on the body
-mouth = [0, 0, 62]
-ear_L = [0, 0, 62]
+pi_screw_bot  = [0, 0, -28]       # hold the two FRONT Pi standoffs, straight down
+pwr_screw_bot = [0, 0, -28]       # hold the power-board standoffs, straight down
+
+
+# ============ POWER BOARD (small buck converter under the Pi) ============
+
+pwr_standoff  = [0, 0, 14]        # four 7 mm standoffs standing on the body, up
+power         = [0, 0, 30]        # the board itself, up
+pwr_screw_top = [0, 0, 46]        # screws from above through the board, up
+
+
+# ============================ RASPBERRY PI STACK ============================
+
+pi_lower = [0, 0, 14]             # 20 mm standoffs between body and Pi, up
+pi       = [0, 0, 60]             # Raspberry Pi 4, up
+pi_upper = [0, 0, 78]             # 20 mm standoffs between Pi and cortex plate, up
+
+
+# ============== CORTEX PLATE (acrylic) AND WHAT SITS ON IT ==============
+
+cortex       = [0, 0, 104]        # the acrylic plate, up
+cortex_screw = [0, 0, 138]        # long screws from above, down through plate and Pi stacks
+coral_screw  = [0, 0, 66]         # screws coming UP from under the plate through the Coral
+coral        = [0, 0, 126]        # Coral USB Accelerator, up
+coral_nut    = [0, 0, 150]        # nuts on top of the Coral, up
+
+
+# ============================== CAMERA ==============================
+
+camera_plate     = [0, 0, 128]    # vertical acrylic camera mount standing on the plate, up
+camera_clamp     = [0, 0, 72]     # centre screw coming up from under the cortex plate
+camera_clamp_nut = [0, 0, 0]      # its nut, trapped in the camera plate, up
+camera           = [0, 34, 128]   # camera board + lens: up AND 34 mm forward (right/down on page)
+camera_screw     = [0, 52, 128]   # its four screws: up AND 52 mm forward (in front of the board)
+camera_nut       = [0, -22, 128]  # nuts behind the camera plate: up AND 22 mm toward the rear
+
+
+# ============================ SPEAKER (front) ============================
+
+spk_dome      = [0, 0, -28]       # nylon domed caps under the body, down
+spk_standoff  = [0, 0, 14]        # 7 mm standoffs under the speaker bracket, up
+spk_bracket   = [0, 0, 34]        # acrylic speaker bracket, up
+spk_screw     = [0, 0, 60]        # screws from above through the bracket, up
+spk_hexstand  = [0, 14, 34]       # hex standoffs pointing forward: up, 14 mm forward
+spk_frame     = [0, 34, 34]       # vertical speaker frame: up, 34 mm forward
+speaker       = [0, 62, 34]       # the speaker: up, 62 mm forward (furthest out)
+spk_hexscrew  = [0, 48, 34]       # screws through the frame into the hex standoffs
+spk_hexnut    = [0, -6, 34]       # nuts behind the bracket: up, 6 mm toward the rear
+spk_ear_screw = [0, 78, 34]       # speaker ear screws, in front of the speaker
+spk_ear_nut   = [0, 14, 34]       # speaker ear nuts, behind the frame
+
+
+# =================== SMALL BOARDS PLUGGED INTO THE BODY ===================
+
+mouth = [0, 0, 62]                # lifted straight up
+# ear_L = [0, 0, 62]
 ear_R = [0, 0, 62]
 
-# Breadboards and Nano
-halfboard = [0, 0, 14]
-nano = [0, 0, 44]
-mini_mid_L = [0, 0, 14]
-mini_mid_R = [0, 0, 14]
+
+# ===================== BREADBOARDS AND ARDUINO NANO =====================
+
+halfboard     = [0, 0, 14]        # half-size breadboard, up
+nano          = [0, 0, 44]        # Arduino Nano, up (above the breadboard)
+mini_mid_L    = [0, 0, 14]        # four mini breadboards, up
+mini_mid_R    = [0, 0, 14]
 mini_spinal_L = [0, 0, 14]
 mini_spinal_R = [0, 0, 14]
 
-# Ball caster
-caster_screw = [0, 0, 16]
-caster_spacer = [0, 0, -16]
-caster_body = [0, 0, -34]
-caster_ball = [0, 0, -52]
 
-# Drive, +X side (group suffix R)
-servo_R = [0, 0, -14]
-servo_strap_R = [0, 0, -34]
-strap_screw_R = [0, 0, -54]
-strap_nut_R = [0, 0, 14]
-wheel_R = [70, 0, -14]
-wheel_screw_R = [112, 0, -14]
+# ============================== BALL CASTER ==============================
 
-# Drive, -X side (group suffix L)
-servo_L = [-120, -60, -120]
-servo_strap_L = [-120, -60, -144]
-strap_screw_L = [-120, -60, -164]
-strap_nut_L = [0, 0, 14]
-wheel_L = [-170, -60, -120]
-wheel_screw_L = [-212, -60, -120]
+caster_screw  = [0, 0, 16]        # screws from above through the body, up
+caster_spacer = [0, 0, -16]       # acrylic spacer disc under the body, down
+caster_body   = [0, 0, -34]       # caster housing, down
+caster_ball   = [0, 0, -52]       # the ball, down (lowest)
+
+
+# ============ DRIVE, +X SIDE (robot's right = left side of the page) ============
+# Rule: servo, strap and strap screws go STRAIGHT DOWN (dx = dy = 0) so they stay under their slot.
+#       The wheel only slides OUT along X (dx) and keeps the servo's dz, so it stays on the axle line.
+
+servo_R       = [0, 0, -14]       # servo, straight down
+servo_strap_R = [0, 0, -34]       # acrylic strap under the servo, straight down
+strap_screw_R = [0, 0, -54]       # strap screws from below, straight down
+strap_nut_R   = [0, 0, 14]        # nuts on top of the body, up
+wheel_R       = [45, 0, -14]      # wheel slides 70 mm out to the robot's right (left/down on page)
+wheel_screw_R = [60, 0, -14]     # wheel screw, 112 mm out on the same axle line
+
+
+# ============ DRIVE, -X SIDE (omitted: the robot is symmetric) ============
+# Same rules, mirrored: dx is NEGATIVE for the wheel. If you enable these, use the same dz as the
+# +X side so both wheels stay on one axle line.
+
+# servo_L       = [0, 0, -14]
+# servo_strap_L = [0, 0, -34]
+# strap_screw_L = [0, 0, -54]
+# strap_nut_L   = [0, 0, 14]
+# wheel_L       = [-70, 0, -14]
+# wheel_screw_L = [-112, 0, -14]
