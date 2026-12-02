@@ -12,7 +12,9 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "nb3" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 from render import (  # noqa: E402
+    ZBuf,
     clipped_silhouette,
+    png_data_uri,
     pcb_top_surface,
     projected_silhouette,
     tess,
@@ -87,6 +89,20 @@ class RenderGeometryTests(unittest.TestCase):
         outlines = visible_object_outlines(edges, [silhouette])
 
         self.assertEqual(outlines, [[(0, 0), (10, 0)]])
+
+    def test_zbuffer_colors_only_the_visible_triangle_owner(self):
+        triangles = [
+            ((0, 0, 0), (8, 0, 0), (0, 8, 0)),
+            ((2, 2, 2), (10, 2, 2), (2, 10, 2)),
+        ]
+        zbuffer = ZBuf(triangles, owners=[1, 2])
+
+        image = zbuffer.color_image({1: "#ff0000", 2: "#123456"})
+
+        opaque = image[image[..., 3] == 255]
+        self.assertGreater(len(opaque), 0)
+        self.assertTrue((opaque[:, :3] == (0x12, 0x34, 0x56)).all())
+        self.assertTrue(png_data_uri(image).startswith("data:image/png;base64,"))
 
 
 if __name__ == "__main__":

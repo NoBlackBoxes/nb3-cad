@@ -1,6 +1,9 @@
 """Explode, export STEP, and render an isometric hidden-line SVG/PNG."""
 import argparse
+import base64
 import math, os
+import struct
+import zlib
 import numpy as np
 import cadquery as cq
 from cadquery import Vector as V
@@ -312,9 +315,34 @@ def svg_lines(geometry, transform, output):
             svg_lines(child, transform, output)
 
 
+def png_data_uri(rgba):
+    """Encode an HxWx4 uint8 array as a PNG data URI without extra dependencies."""
+    height, width, channels = rgba.shape
+    if channels != 4 or rgba.dtype != np.uint8:
+        raise ValueError("PNG input must be an HxWx4 uint8 array")
+
+    def chunk(kind, payload):
+        checksum = zlib.crc32(kind + payload) & 0xFFFFFFFF
+        return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", checksum)
+
+    scanlines = b"".join(
+        b"\x00" + np.ascontiguousarray(row).tobytes()
+        for row in rgba
+    )
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(scanlines, level=9))
+        + chunk(b"IEND", b"")
+    )
+    return "data:image/png;base64," + base64.b64encode(png).decode("ascii")
+
+
 # ---------------------------------------------------------------- z-buffer for dashed-line visibility
 class ZBuf:
-    def __init__(self, tris, scale=4.0):
+    def __init__(self, tris, scale=4.0, owners=None):
+        if owners is not None and len(owners) != len(tris):
+            raise ValueError("Each triangle must have one owner")
         P = np.array(tris, float).reshape(-1, 3)
         xy = np.stack([P @ R, P @ U], 1); dz = P @ D
         self.s = scale
@@ -322,8 +350,9 @@ class ZBuf:
         W = int((xy[:, 0].max() - self.x0 + 2) * scale) + 1
         H = int((xy[:, 1].max() - self.y0 + 2) * scale) + 1
         self.buf = np.full((H, W), -1e9)
+        self.owners = None if owners is None else np.zeros((H, W), dtype=np.uint16)
         T = xy.reshape(-1, 3, 2); Z = dz.reshape(-1, 3)
-        for t, z in zip(T, Z):
+        for index, (t, z) in enumerate(zip(T, Z)):
             px = (t[:, 0] - self.x0) * scale; py = (t[:, 1] - self.y0) * scale
             xa, xb = int(px.min()), int(px.max()) + 1
             ya, yb = int(py.min()), int(py.max()) + 1
@@ -338,13 +367,31 @@ class ZBuf:
             if not m.any(): continue
             zz = l0 * z[0] + l1 * z[1] + l2 * z[2]
             sub = self.buf[ya:yb, xa:xb]
-            sub[m] = np.maximum(sub[m], zz[m])
+            nearer = m & (zz > sub)
+            sub[nearer] = zz[nearer]
+            if self.owners is not None:
+                owner_sub = self.owners[ya:yb, xa:xb]
+                owner_sub[nearer] = owners[index]
 
     def visible(self, p3, eps=1.5):
         (x, y), z = proj(p3)
         ix = int((x - self.x0) * self.s); iy = int((y - self.y0) * self.s)
         if not (0 <= iy < self.buf.shape[0] and 0 <= ix < self.buf.shape[1]): return True
         return z >= self.buf[iy, ix] - eps
+
+    def color_image(self, palette):
+        """Return a bottom-to-top-corrected RGBA image for configured owners."""
+        if self.owners is None:
+            return None
+        rgba = np.zeros((*self.owners.shape, 4), dtype=np.uint8)
+        for owner, color in palette.items():
+            mask = self.owners == owner
+            rgb = tuple(int(color[index:index + 2], 16) for index in (1, 3, 5))
+            rgba[mask, :3] = rgb
+            rgba[mask, 3] = 255
+        if not rgba[..., 3].any():
+            return None
+        return np.ascontiguousarray(np.flipud(rgba))
 
 
 # ---------------------------------------------------------------- dashed alignment lines
@@ -434,18 +481,31 @@ def main(png_px=7000, layout_path=DEFAULT_LAYOUT):
     # Per-object silhouettes classify visible bounding edges; meshes also feed
     # the PCB fill occlusion and dashed-line z-buffer.
     tris_all = []
+    triangle_owners = []
     object_silhouettes = []
     meshed_items = []
+    group_owner = {
+        group: index
+        for index, group in enumerate(selected_layout.colors, start=1)
+    }
+    color_palette = {
+        group_owner[group]: color
+        for group, color in selected_layout.colors.items()
+    }
     for p, sh, d in items:
         t = tess(sh)
         meshed_items.append((p, sh, d, t))
         tris_all += t
+        triangle_owners.extend([group_owner.get(p.group, 0)] * len(t))
         object_silhouettes.append(projected_silhouette(t))
     print('tris', len(tris_all), flush=True)
     object_outlines = visible_object_outlines(edges, object_silhouettes)
     print('object outline runs', len(object_outlines), flush=True)
     board_fills, _ = pcb_fills(meshed_items)
-    zb = ZBuf(tris_all)
+    zb = ZBuf(
+        tris_all,
+        owners=triangle_owners if color_palette else None,
+    )
     print('zbuf done', flush=True)
 
     segs3 = alignment_stacks(items)
@@ -471,6 +531,17 @@ def main(png_px=7000, layout_path=DEFAULT_LAYOUT):
         if path:
             svg.append(f'<path d="{path}"/>')
     svg.append('</g>')
+    color_image = zb.color_image(color_palette)
+    if color_image is not None:
+        image_x = (zb.x0 - x0) * S
+        image_y = (y1 - (zb.y0 + zb.buf.shape[0] / zb.s)) * S
+        image_width = zb.buf.shape[1] / zb.s * S
+        image_height = zb.buf.shape[0] / zb.s * S
+        svg.append(
+            f'<image x="{image_x:.2f}" y="{image_y:.2f}" '
+            f'width="{image_width:.2f}" height="{image_height:.2f}" '
+            f'preserveAspectRatio="none" href="{png_data_uri(color_image)}"/>'
+        )
     svg.append(f'<g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="{thin}">')
     for e in edges:
         pts = [tx(q) for q in e]

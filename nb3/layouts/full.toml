@@ -2,6 +2,8 @@
 #
 # Each line is   group = [dx, dy, dz]   : how far that group is moved away from its assembled
 # position, in millimetres. [0, 0, 0] means "stays where it is assembled".
+# Add a quoted color as an optional fourth value: [dx, dy, dz, "#RRGGBB"].
+# Groups without one retain white surfaces; PCB tops retain light gray.
 #
 # HOW TO READ THE THREE NUMBERS (robot faces +Y; the view is isometric from front-right-above)
 #   +dz: UP the page; -dz: DOWN the page (the usual explosion axis)
@@ -28,7 +30,7 @@ body = [0, 0, 0]                  # main PCB: the reference everything else is m
 # Big 65 x 150 mm board with the AA holders, hanging below the body. Omitted in this layout.
 
 # charger       = [0, 0, -52]     # the board, straight down
-# chg_standoff  = [0, 0, -28]     # four 20 mm standoffs between charger and body, straight down
+# chg_standoff  = [0, 0, -28, "#666699"] # four 20 mm standoffs between charger and body, straight down
 # chg_screw     = [0, 0, -80]     # screws entering from underneath the charger, straight down
 # chg_screw_top = [0, 0, 14]      # short screws on top of the body (front holes only), up
 
@@ -41,16 +43,16 @@ pwr_screw_bot = [0, 0, -28]       # hold the power-board standoffs, straight dow
 
 # ============ POWER BOARD (small buck converter under the Pi) ============
 
-pwr_standoff  = [0, 0, 14]        # four 7 mm standoffs standing on the body, up
-power         = [0, 0, 30]        # the board itself, up
+pwr_standoff  = [0, 0, 14, "#666699"] # four 7 mm standoffs standing on the body, up
+power         = [0, 0, 30, "#ffd6a5"] # the board itself, up
 pwr_screw_top = [0, 0, 46]        # screws from above through the board, up
 
 
 # ============================ RASPBERRY PI STACK ============================
 
-pi_lower = [0, 0, 14]             # 20 mm standoffs between body and Pi, up
-pi       = [0, 0, 60]             # Raspberry Pi 4, up
-pi_upper = [0, 0, 78]             # 20 mm standoffs between Pi and cortex plate, up
+pi_lower = [0, 0, 14, "#666699"] # 20 mm standoffs between body and Pi, up
+pi       = [0, 0, 60, "#b8d8ff"] # Raspberry Pi 4, up
+pi_upper = [0, 0, 78, "#666699"] # 20 mm standoffs between Pi and cortex plate, up
 
 
 # ============== CORTEX PLATE (acrylic) AND WHAT SITS ON IT ==============
@@ -75,10 +77,10 @@ camera_nut       = [0, -22, 128]  # nuts behind the camera plate: up AND 22 mm t
 # ============================ SPEAKER (front) ============================
 
 spk_dome      = [0, 0, -28]       # nylon domed caps under the body, down
-spk_standoff  = [0, 0, 14]        # 7 mm standoffs under the speaker bracket, up
+spk_standoff  = [0, 0, 14, "#666699"] # 7 mm standoffs under the speaker bracket, up
 spk_bracket   = [0, 0, 34]        # acrylic speaker bracket, up
 spk_screw     = [0, 0, 60]        # screws from above through the bracket, up
-spk_hexstand  = [0, 14, 34]       # hex standoffs pointing forward: up, 14 mm forward
+spk_hexstand  = [0, 14, 34, "#666699"] # hex standoffs pointing forward: up, 14 mm forward
 spk_frame     = [0, 34, 34]       # vertical speaker frame: up, 34 mm forward
 speaker       = [0, 62, 34]       # the speaker: up, 62 mm forward (furthest out)
 spk_hexscrew  = [0, 48, 34]       # screws through the frame into the hex standoffs

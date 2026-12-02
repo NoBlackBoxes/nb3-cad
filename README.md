@@ -85,10 +85,11 @@ uv run nb3 rebuild                  # clean and perform a full build
 - Change reconstructed component geometry, dimensions, physical positions,
   orientations, mounting relationships, and imported-model selection in
   `nb3/scripts/assemble.py`.
-- Change exploded spacing or omit groups in `nb3/layouts/full.toml`. Copy that
-  file to create alternate layouts and select one with `--layout`.
-- Change projection, PCB surface color and contour weight, other line weights,
-  alignment lines, or SVG composition in `nb3/scripts/render.py`.
+- Change exploded spacing, omit groups, or assign optional opaque group colors
+  in `nb3/layouts/full.toml`. Copy that file to create alternate layouts and
+  select one with `--layout`.
+- Change projection, default PCB surface color, line weights, alignment lines,
+  or SVG composition in `nb3/scripts/render.py`.
 - Keep authoritative KiCad, DXF, and photographic inputs in `nb3/src/`.
 - Keep downloaded third-party CAD models in `nb3/models/`. Currently, only the
   Adafruit half-size breadboard STEP is imported by the assembly.
@@ -102,7 +103,8 @@ committing a full-resolution render.
 ## Exploded-view layouts
 
 Layouts use TOML so offsets can be maintained without editing renderer code.
-Each enabled group has an `[dx, dy, dz]` offset in millimetres:
+Each enabled group has an `[dx, dy, dz]` offset in millimetres. Add an optional
+quoted `#RRGGBB` value to color the complete group:
 
 ```toml
 [output]
@@ -111,6 +113,7 @@ assembled_step = "selected" # or "all"
 [groups]
 body = [0, 0, 0]
 charger = [0, 0, -52]
+pi = [0, 0, 60, "#b8d8ff"]  # optional opaque group color
 # speaker = [0, 62, 34]     # omitted from selected outputs
 ```
 
@@ -122,7 +125,8 @@ generated model and illustration. Use `"all"` to keep the complete assembly in
 validation rejects missing files, invalid TOML, offsets other than three finite
 numbers, configured names that match no assembly group, and invalid output
 settings. Assembly groups absent from the file are intentional omissions and
-are reported when the command runs.
+are reported when the command runs. Optional fourth values must use quoted
+`#RRGGBB`; groups without one keep white surfaces and PCBs keep light-gray tops.
 
 ## Environment maintenance
 

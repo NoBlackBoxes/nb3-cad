@@ -29,12 +29,13 @@ class LayoutTests(unittest.TestCase):
             assembled_step = "all"
 
             [groups]
-            body = [0, 1.5, -2]
+            body = [0, 1.5, -2, "#B8D8FF"]
             """
         )
 
         self.assertEqual(result.assembled_step, "all")
         self.assertEqual(result.groups["body"], (0.0, 1.5, -2.0))
+        self.assertEqual(result.colors, {"body": "#b8d8ff"})
         self.assertEqual(result.omitted_groups, ("speaker",))
 
     def test_unknown_configured_group_is_an_error(self):
@@ -47,7 +48,7 @@ class LayoutTests(unittest.TestCase):
             )
 
     def test_offset_requires_three_finite_numbers(self):
-        for offset in ("[0, 0]", "[0, true, 2]", "[0, nan, 2]"):
+        for offset in ("[0, 0]", "[0, true, 2]", "[0, nan, 2]", "[0, 0, 0, 0, 0]"):
             with self.subTest(offset=offset), self.assertRaises(LayoutError):
                 self.load(f"[groups]\nbody = {offset}\n")
 
@@ -66,6 +67,13 @@ class LayoutTests(unittest.TestCase):
                 body = [0, 0, 0]
                 """
             )
+
+    def test_color_requires_hex_rgb(self):
+        for color in ('"red"', '"#12345"', '"#12345678"', "123456"):
+            with self.subTest(color=color), self.assertRaisesRegex(
+                LayoutError, "#RRGGBB"
+            ):
+                self.load(f"[groups]\nbody = [0, 0, 0, {color}]\n")
 
 
 if __name__ == "__main__":

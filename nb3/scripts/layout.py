@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import math
 from pathlib import Path
+import re
 import tomllib
 from typing import Iterable
 
@@ -20,6 +21,7 @@ class LayoutError(ValueError):
 class Layout:
     path: Path
     groups: dict[str, tuple[float, float, float]]
+    colors: dict[str, str]
     assembled_step: str
     omitted_groups: tuple[str, ...]
 
@@ -49,11 +51,13 @@ def load_layout(path: str | Path, known_groups: Iterable[str]) -> Layout:
         raise LayoutError(f"Layout must enable at least one group: {layout_path}")
 
     groups: dict[str, tuple[float, float, float]] = {}
-    for name, raw_offset in raw_groups.items():
-        if not isinstance(raw_offset, list) or len(raw_offset) != 3:
+    colors: dict[str, str] = {}
+    for name, raw_group in raw_groups.items():
+        if not isinstance(raw_group, list) or len(raw_group) not in (3, 4):
             raise LayoutError(
-                f"Layout group {name!r} must be an array of exactly three numbers"
+                f"Layout group {name!r} must contain three offsets and an optional color"
             )
+        raw_offset = raw_group[:3]
         if any(
             isinstance(value, bool) or not isinstance(value, (int, float))
             for value in raw_offset
@@ -63,6 +67,14 @@ def load_layout(path: str | Path, known_groups: Iterable[str]) -> Layout:
         if not all(math.isfinite(value) for value in offset):
             raise LayoutError(f"Layout group {name!r} contains a non-finite offset")
         groups[name] = offset
+        if len(raw_group) == 4:
+            color = raw_group[3]
+            if (
+                not isinstance(color, str)
+                or re.fullmatch(r"#[0-9A-Fa-f]{6}", color) is None
+            ):
+                raise LayoutError(f"Layout color {name!r} must use #RRGGBB format")
+            colors[name] = color.lower()
 
     known = set(known_groups)
     unknown = sorted(set(groups) - known)
@@ -86,6 +98,7 @@ def load_layout(path: str | Path, known_groups: Iterable[str]) -> Layout:
     return Layout(
         path=layout_path,
         groups=groups,
+        colors=colors,
         assembled_step=assembled_step,
         omitted_groups=tuple(sorted(known - set(groups))),
     )
