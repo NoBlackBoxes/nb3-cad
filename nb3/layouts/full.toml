@@ -80,7 +80,7 @@ spk_hexstand  = [0, 14, 34, "#666699"] # hex standoffs pointing forward: up, 14 
 spk_frame     = [0, 34, 34]       # vertical speaker frame: up, 34 mm forward
 speaker       = [0, 62, 34]       # the speaker: up, 62 mm forward (furthest out)
 spk_hexscrew  = [0, 48, 34]       # short screws through the frame into the female ends
-spk_square_nut = [0, -6, 34]      # captive square nuts in the bracket T-slots
+spk_square_nut = [0, 6, 34]      # captive square nuts in the bracket T-slots
 spk_ear_screw = [0, 78, 34]       # speaker ear screws, in front of the speaker
 spk_ear_nut   = [0, 14, 34]       # speaker ear nuts, behind the frame
 
