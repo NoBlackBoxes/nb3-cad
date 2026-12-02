@@ -69,8 +69,7 @@ uv run nb3 rebuild                  # clean and perform a full build
     │   ├── validate.py
     │   ├── export_parts.py
     │   ├── geom2d.py
-    │   ├── kicad_io.py
-    │   └── dxf_io.py
+    │   └── kicad_io.py
     ├── layouts/
     │   └── full.toml      # default exploded offsets and output policy
     ├── src/               # authoritative KiCad, DXF and photo inputs

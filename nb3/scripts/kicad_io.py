@@ -1,6 +1,4 @@
-"""Minimal KiCad .kicad_pcb reader: s-expression parser, Edge.Cuts outline
-extraction (lines/arcs/circles/rects/polys/curves, including those inside
-footprints), and hole (np_thru_hole / thru_hole drill) extraction."""
+"""Minimal KiCad parser and geometry helpers used by the NB3 model."""
 import math, re
 
 
@@ -86,82 +84,6 @@ def layer_of(n):
     return l[1] if l else None
 
 
-def edge_segments(root):
-    """Return list of ('seg'|'circle'|'poly', data) in board coordinates."""
-    segs = []   # open/closed polylines (list of pts) to be chained
-    circles = []
-
-    def handle(n, at=(0, 0), rot=0, flip=False):
-        kind = n[0]
-        if layer_of(n) != 'Edge.Cuts':
-            return
-        T = lambda p: xform(p, at, rot, flip)
-        if kind == 'gr_line' or kind == 'fp_line':
-            segs.append([T(xy(f1(n, 'start'))), T(xy(f1(n, 'end')))])
-        elif kind in ('gr_arc', 'fp_arc'):
-            s, m, e = xy(f1(n, 'start')), xy(f1(n, 'mid')), xy(f1(n, 'end'))
-            segs.append([T(p) for p in arc_pts(s, m, e)])
-        elif kind in ('gr_circle', 'fp_circle'):
-            c = xy(f1(n, 'center')); e = xy(f1(n, 'end'))
-            circles.append((T(c), math.hypot(e[0] - c[0], e[1] - c[1])))
-        elif kind in ('gr_rect', 'fp_rect'):
-            a = xy(f1(n, 'start')); b = xy(f1(n, 'end'))
-            pts = [a, (b[0], a[1]), b, (a[0], b[1]), a]
-            segs.append([T(p) for p in pts])
-        elif kind in ('gr_poly', 'fp_poly'):
-            pts = [xy(p) for p in f1(f1(n, 'pts'), 'xy') and find(f1(n, 'pts'), 'xy')]
-            segs.append([T(p) for p in pts] + [T(pts[0])])
-        elif kind in ('gr_curve', 'fp_curve'):
-            p = [xy(q) for q in find(f1(n, 'pts'), 'xy')]
-            segs.append([T(q) for q in bezier(*p)])
-
-    for n in root:
-        if not isinstance(n, list) or not n:
-            continue
-        if n[0].startswith('gr_'):
-            handle(n)
-        elif n[0] == 'footprint':
-            at = f1(n, 'at')
-            pos = (float(at[1]), float(at[2]))
-            rot = float(at[3]) if len(at) > 3 else 0.0
-            flip = layer_of(n) == 'B.Cu'
-            for c in n:
-                if isinstance(c, list) and c and c[0].startswith('fp_'):
-                    handle(c, pos, rot, flip)
-    return segs, circles
-
-
-def chain(segs, tol=1e-3):
-    """Chain polylines into closed loops."""
-    segs = [list(s) for s in segs]
-    loops = []
-    while segs:
-        cur = segs.pop(0)
-        changed = True
-        while changed:
-            changed = False
-            if math.dist(cur[0], cur[-1]) < tol and len(cur) > 2:
-                break
-            for i, s in enumerate(segs):
-                if math.dist(cur[-1], s[0]) < tol:
-                    cur += s[1:]; segs.pop(i); changed = True; break
-                if math.dist(cur[-1], s[-1]) < tol:
-                    cur += s[::-1][1:]; segs.pop(i); changed = True; break
-                if math.dist(cur[0], s[-1]) < tol:
-                    cur = s[:-1] + cur; segs.pop(i); changed = True; break
-                if math.dist(cur[0], s[0]) < tol:
-                    cur = s[::-1][:-1] + cur; segs.pop(i); changed = True; break
-        loops.append(cur)
-    return loops
-
-
-def area(poly):
-    a = 0
-    for i in range(len(poly) - 1):
-        a += poly[i][0] * poly[i + 1][1] - poly[i + 1][0] * poly[i][1]
-    return a / 2
-
-
 def holes(root):
     """Drilled holes: list of (x, y, dia, plated, footprint_ref)."""
     out = []
@@ -190,31 +112,5 @@ def holes(root):
     return out
 
 
-def footprints(root):
-    out = []
-    for n in root:
-        if isinstance(n, list) and n and n[0] == 'footprint':
-            at = f1(n, 'at')
-            ref = None
-            for pr in find(n, 'property'):
-                if pr[1] == 'Reference':
-                    ref = pr[2]
-            val = None
-            for pr in find(n, 'property'):
-                if pr[1] == 'Value':
-                    val = pr[2]
-            out.append(dict(lib=n[1], ref=ref, value=val, x=float(at[1]), y=float(at[2]),
-                            rot=float(at[3]) if len(at) > 3 else 0.0, layer=layer_of(n)))
-    return out
-
-
 def load(path):
     return parse(open(path).read())
-
-
-def board(path):
-    root = load(path)
-    segs, circles = edge_segments(root)
-    loops = chain(segs)
-    loops = [l for l in loops if len(l) > 2]
-    return dict(root=root, loops=loops, circles=circles, holes=holes(root), fps=footprints(root))
