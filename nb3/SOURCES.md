@@ -4,9 +4,10 @@
 - KiCad boards (Edge.Cuts outlines, drills, footprint positions): body, power, charger, ear (x2), mouth.
 - DXF plates: cortex_mount, camera_mount, speaker_mount, speaker_frame, servo_mount (x2), spacer.
 
-## Downloaded (kept in models/adafruit/repo, sparse clone of adafruit/Adafruit_CAD_Parts)
+## Downloaded models
+Models sourced from [Adafruit CAD Parts](https://github.com/adafruit/Adafruit_CAD_Parts). Check the upstream repository for updates.
+
 - "64 Halfsize Breadboard" STEP, used as-is for the centre breadboard.
-- Also fetched but not used: 3202 Spy Camera, 610 DC Jack, 2307 MicroServo MG923B, 1143 Micro Servo High Torque Metal Gear.
 
 ## Reconstructed in CadQuery (vendor sites unreachable from the sandbox)
 Raspberry Pi 4 (published 85x56 outline, 58x49 hole pattern, connector positions), Coral USB Accelerator (65x30x8),

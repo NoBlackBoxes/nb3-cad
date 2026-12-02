@@ -323,7 +323,7 @@ def build_breadboards_nano():
         X, Y = W(kx, ky)
         add(f'mini_breadboard_{name}', mini_breadboard().translate(V(X, Y, Z_BODY_TOP)), f'mini_{name}', 'comp')
     # half-size breadboard: Adafruit STEP (downloaded), long axis turned to run front-to-back
-    step = os.path.join(MODELS, 'adafruit', 'repo', '64 Halfsize Breadboard', '64 Halfsize Breadboard.step')
+    step = os.path.join(MODELS, 'adafruit', 'halfsize_breadboard.step')
     bb = cq.importers.importStep(step).val()
     bb = bb.translate(V(-42.5, -27.5, 0)).rotate(V(0, 0, 0), V(0, 0, 1), 90)       # centre it, long axis -> Y
     Xh, Yh = W(124.5, 179.5)
