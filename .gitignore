@@ -1,0 +1,9 @@
+.venv/
+.cache/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.DS_Store
+
+# Generated CAD and render outputs
+nb3/out/

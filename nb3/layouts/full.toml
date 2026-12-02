@@ -1,0 +1,94 @@
+# Full NB3 exploded layout. Offsets are [dx, dy, dz] in millimetres.
+# Comment out a group to omit it from the SVG, PNG, and exploded STEP.
+
+[output]
+# "selected" also omits commented groups from the assembled STEP.
+# Use "all" to keep every assembly group in NB3_assembled.step.
+assembled_step = "selected"
+
+[groups]
+# Body
+body = [0, 0, 0]
+
+# Underside: charger
+# chg_screw = [0, 0, -80]
+# charger = [0, 0, -52]
+# chg_standoff = [0, 0, -28]
+# chg_screw_top = [0, 0, 14]
+
+# Screws entering from below the body
+pi_screw_bot = [0, 0, -28]
+pwr_screw_bot = [0, 0, -28]
+
+# Power board
+pwr_standoff = [0, 0, 14]
+power = [0, 0, 30]
+pwr_screw_top = [0, 0, 46]
+
+# Raspberry Pi stack
+pi_lower = [0, 0, 14]
+pi = [0, 0, 60]
+pi_upper = [0, 0, 78]
+
+# Cortex plate and mounted components
+cortex = [0, 0, 104]
+cortex_screw = [0, 0, 138]
+coral_screw = [0, 0, 66]
+coral = [0, 0, 126]
+coral_nut = [0, 0, 150]
+
+# Camera
+camera_plate = [0, 0, 128]
+camera_clamp = [0, 0, 72]
+camera_clamp_nut = [0, 0, 150]
+camera = [0, 34, 128]
+camera_screw = [0, 52, 128]
+camera_nut = [0, -22, 128]
+
+# Speaker assembly
+spk_dome = [0, 0, -28]
+spk_standoff = [0, 0, 14]
+spk_bracket = [0, 0, 34]
+spk_screw = [0, 0, 60]
+spk_hexstand = [0, 14, 34]
+spk_frame = [0, 34, 34]
+speaker = [0, 62, 34]
+spk_hexscrew = [0, 48, 34]
+spk_hexnut = [0, -6, 34]
+spk_ear_screw = [0, 78, 34]
+spk_ear_nut = [0, 14, 34]
+
+# Small boards on the body
+mouth = [0, 0, 62]
+ear_L = [0, 0, 62]
+ear_R = [0, 0, 62]
+
+# Breadboards and Nano
+halfboard = [0, 0, 14]
+nano = [0, 0, 44]
+mini_mid_L = [0, 0, 14]
+mini_mid_R = [0, 0, 14]
+mini_spinal_L = [0, 0, 14]
+mini_spinal_R = [0, 0, 14]
+
+# Ball caster
+caster_screw = [0, 0, 16]
+caster_spacer = [0, 0, -16]
+caster_body = [0, 0, -34]
+caster_ball = [0, 0, -52]
+
+# Drive, +X side (group suffix R)
+servo_R = [0, 0, -14]
+servo_strap_R = [0, 0, -34]
+strap_screw_R = [0, 0, -54]
+strap_nut_R = [0, 0, 14]
+wheel_R = [70, 0, -14]
+wheel_screw_R = [112, 0, -14]
+
+# Drive, -X side (group suffix L)
+servo_L = [-120, -60, -120]
+servo_strap_L = [-120, -60, -144]
+strap_screw_L = [-120, -60, -164]
+strap_nut_L = [0, 0, 14]
+wheel_L = [-170, -60, -120]
+wheel_screw_L = [-212, -60, -120]
