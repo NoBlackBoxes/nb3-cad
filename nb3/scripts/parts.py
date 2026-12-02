@@ -98,6 +98,16 @@ def nut(p, d, t=2.0, af=5.0, bore=2.5):
     return hex_prism(af, p, d, t, bore)
 
 
+def square_nut(p, d, t=2.0, side=5.5, bore=2.5):
+    """Square M2.5 captive nut, sized for a 6.0 x 2.5 mm acrylic pocket."""
+    pl = plane_at(p, d)
+    return (cq.Workplane(pl)
+            .rect(side, side)
+            .extrude(t)
+            .cut(cq.Workplane(pl).circle(bore / 2).extrude(t))
+            .val())
+
+
 def washer(p, d, od=6.0, t=0.5, idia=2.7):
     pl = plane_at(p, d)
     return cq.Workplane(pl).circle(od / 2).circle(idia / 2).extrude(t).val()

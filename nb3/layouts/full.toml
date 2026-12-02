@@ -66,7 +66,7 @@ coral_nut    = [0, 0, 150]        # nuts on top of the Coral, up
 
 camera_plate     = [0, 0, 128]    # vertical acrylic camera mount standing on the plate, up
 camera_clamp     = [0, 0, 72]     # centre screw coming up from under the cortex plate
-camera_clamp_nut = [0, 0, 0]      # its nut, trapped in the camera plate, up
+camera_clamp_nut = [0, 0, 110]      # its nut, trapped in the camera plate, up
 camera           = [0, 34, 128]   # camera board + lens: up AND 34 mm forward (right/down on page)
 camera_screw     = [0, 52, 128]   # its four screws: up AND 52 mm forward (in front of the board)
 camera_nut       = [0, -22, 128]  # nuts behind the camera plate: up AND 22 mm toward the rear

@@ -8,7 +8,7 @@ import cadquery as cq
 from cadquery import Vector as V
 
 import parts as P
-from parts import (box, cyl, cut, fuse, screw, standoff, nut, dome_cap, hex_prism, W, PCB_T, ACRYLIC_T,
+from parts import (box, cyl, cut, fuse, screw, standoff, nut, square_nut, dome_cap, hex_prism, W, PCB_T, ACRYLIC_T,
                    CX, CY0, board_plate, board_components, load_board, smd_socket, pin_header, aa_holder,
                    fp_nodes, crtyd_local, fp_world_rect)
 import geom2d as g2
@@ -197,9 +197,12 @@ def build_cortex():
     for i, (u, v) in enumerate([(4.5, 32.5), (25.5, 32.5), (4.5, 20.0), (25.5, 20.0)]):
         add(f'camera_screw_{i}', screw((u - 15, yf + 1.0, zc0 + v), (0, -1, 0), 7.0), 'camera_screw', 'screw')
         add(f'camera_nut_{i}', nut((u - 15, yf - ACRYLIC_T - 0.0, zc0 + v), (0, -1, 0)), 'camera_nut', 'nut')
-    # centre screw + nut trapped in the mount-plate notch
+    # Centre screw + square nut captured by the 6.0 x 2.5 mm cross-slot in the
+    # camera plate. The nut lies horizontally and the screw enters from below.
     add('camera_clamp_screw', screw((0, 83.25, Z_CORTEX), (0, 0, 1), 10.0), 'camera_clamp', 'screw')
-    add('camera_clamp_nut', nut((0, 83.25, Z_CORTEX + ACRYLIC_T + 5.2), (0, 0, 1)), 'camera_clamp_nut', 'nut')
+    add('camera_clamp_nut', square_nut(
+        (0, 83.25, Z_CORTEX + ACRYLIC_T + 5.2), (0, 0, 1)
+    ), 'camera_clamp_nut', 'nut')
 
     # ---- Coral USB Accelerator 65 x 30 x 8 mm, four corner holes at 23 x 58
     cy0, cy1 = 83.25 - 37.5 - 32.5, 83.25 - 37.5 + 32.5
