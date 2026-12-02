@@ -1,12 +1,15 @@
 # NB3 CAD and exploded-view renderer
 
-This repository contains a reproducible CadQuery model of the NB3 educational
-robot and the renderer used to generate its assembled and exploded technical
-illustrations.
+This repository contains the reproducible CadQuery assembly of NB3 and the
+renderer used to generate its exploded technical illustrations. It combines
+the original KiCad boards and DXF plates with maintained component geometry to
+produce STEP models, SVG linework, and high-resolution PNG output.
 
-The maintained project lives in [`nb3/`](nb3/). Source CAD and reference images
-are kept separate from scripts and generated outputs. Python dependencies and
-their exact resolved versions are managed by `uv`.
+![NB3 exploded technical illustration](docs/nb3-exploded.png)
+
+Source CAD and reference images live under [`nb3/`](nb3/), separate from scripts
+and generated outputs. Python dependencies and their exact resolved versions
+are managed by `uv`.
 
 ## Quick start
 
@@ -55,6 +58,8 @@ uv run nb3 clean                    # remove reproducible files from nb3/out/
 
 ```text
 .
+├── docs/
+│   └── nb3-exploded.png  # README illustration
 ├── pyproject.toml         # project metadata and direct dependencies
 ├── uv.lock                # exact resolved dependency versions
 ├── nb3_cli.py             # maintenance command used by `uv run nb3`
