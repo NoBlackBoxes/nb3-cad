@@ -47,6 +47,16 @@ def exploded(parts, groups):
     ]
 
 
+def whole_object_colors(parts, colors):
+    """Keep whole-object colors only for groups that contain no PCB."""
+    board_groups = {part.group for part in parts if part.kind == 'board'}
+    return {
+        group: color
+        for group, color in colors.items()
+        if group not in board_groups
+    }
+
+
 # ---------------------------------------------------------------- projection
 D = np.array([1.0, 1.0, 1.0]) / math.sqrt(3)       # direction towards the viewer
 UP = np.array([0, 0, 1.0])
@@ -244,7 +254,7 @@ def visible_pcb_surface(surface, blockers):
 
 
 def pcb_fills(meshed_items):
-    """Return visible PCB top surfaces."""
+    """Return each PCB group and its visible top surface."""
     fills = []
     blocker_cache = {}
     for part, shape, _, _ in meshed_items:
@@ -269,7 +279,7 @@ def pcb_fills(meshed_items):
                     blockers.append(blocker)
         visible = visible_pcb_surface(surface, blockers)
         if not visible.is_empty:
-            fills.append(visible)
+            fills.append((part.group, visible))
     return fills
 
 
@@ -313,7 +323,7 @@ def png_data_uri(rgba):
     return "data:image/png;base64," + base64.b64encode(png).decode("ascii")
 
 
-# ---------------------------------------------------------------- z-buffer for dashed-line visibility
+# ---------------------------------------------------------------- z-buffer for visibility and whole-object colors
 class ZBuf:
     def __init__(self, tris, scale=4.0, owners=None):
         if owners is not None and len(owners) != len(tris):
@@ -417,7 +427,7 @@ def dash(p0, p1, on=2.4, off=1.6):
 
 
 # ---------------------------------------------------------------- main
-def main(png_px=7000):
+def main(png_px, png_name):
     parts = A.build_all()
     try:
         selected_layout = load_layout(DEFAULT_LAYOUT, (part.group for part in parts))
@@ -430,12 +440,7 @@ def main(png_px=7000):
     asm0 = cq.Assembly(name='NB3_assembled')
     for p, sh, d in items:
         asm.add(sh, name=p.name)
-    assembled_parts = (
-        parts
-        if selected_layout.assembled_step == 'all'
-        else select(parts, selected_layout.groups)
-    )
-    for p in assembled_parts:
+    for p in parts:
         asm0.add(p.shape, name=p.name)
     asm.save(os.path.join(OUT, 'NB3_exploded.step'))
     asm0.save(os.path.join(OUT, 'NB3_assembled.step'))
@@ -452,13 +457,16 @@ def main(png_px=7000):
     triangle_owners = []
     object_silhouettes = []
     meshed_items = []
+    solid_colors = whole_object_colors(
+        (part for part, _, _ in items), selected_layout.colors
+    )
     group_owner = {
         group: index
-        for index, group in enumerate(selected_layout.colors, start=1)
+        for index, group in enumerate(solid_colors, start=1)
     }
     color_palette = {
         group_owner[group]: color
-        for group, color in selected_layout.colors.items()
+        for group, color in solid_colors.items()
     }
     for p, sh, d in items:
         t = tess(sh)
@@ -493,11 +501,12 @@ def main(png_px=7000):
     thin = 0.45
     svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{Wd*S:.0f}" height="{Ht*S:.0f}" viewBox="0 0 {Wd*S:.0f} {Ht*S:.0f}">',
            '<rect width="100%" height="100%" fill="#ffffff"/>',
-           f'<g fill="{PCB_TOP_FILL}" stroke="none" fill-rule="evenodd">']
-    for geometry in board_fills:
+           '<g stroke="none" fill-rule="evenodd">']
+    for group, geometry in board_fills:
         path = svg_polygon_path(geometry, tx)
         if path:
-            svg.append(f'<path d="{path}"/>')
+            color = selected_layout.colors.get(group, PCB_TOP_FILL)
+            svg.append(f'<path fill="{color}" d="{path}"/>')
     svg.append('</g>')
     color_image = zb.color_image(color_palette)
     if color_image is not None:
@@ -520,21 +529,26 @@ def main(png_px=7000):
         pts = [tx(q) for q in edge]
         svg.append('<polyline points="' + ' '.join(f'{x:.2f},{y:.2f}' for x, y in pts) + '"/>')
     svg.append('</g>')
-    svg.append(f'<g fill="none" stroke="#000" stroke-width="{thin}" stroke-linecap="butt" stroke-dasharray="6 4">')
+    svg.append(f'<g fill="none" stroke="#000" stroke-width="{thin}" stroke-linecap="butt">')
     for a, b in dashes:
         pa, pb = tx(a), tx(b)
-        svg.append(f'<line x1="{pa[0]:.2f}" y1="{pa[1]:.2f}" x2="{pb[0]:.2f}" y2="{pb[1]:.2f}" stroke-dasharray="none"/>')
+        svg.append(f'<line x1="{pa[0]:.2f}" y1="{pa[1]:.2f}" x2="{pb[0]:.2f}" y2="{pb[1]:.2f}"/>')
     svg.append('</g></svg>')
     svg_path = os.path.join(OUT, 'NB3_exploded.svg')
     open(svg_path, 'w').write('\n'.join(svg))
     import cairosvg
-    cairosvg.svg2png(url=svg_path, write_to=os.path.join(OUT, 'NB3_exploded.png'), output_width=png_px, background_color='white')
-    cairosvg.svg2png(url=svg_path, write_to=os.path.join(OUT, 'preview.png'), output_width=1800, background_color='white')
+    cairosvg.svg2png(url=svg_path, write_to=os.path.join(OUT, png_name), output_width=png_px, background_color='white')
     print('done', Wd, Ht)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('resolution', nargs='?', type=int, default=7000)
+    parser.add_argument('mode', choices=('build', 'preview'))
+    parser.add_argument('resolution', nargs='?', type=int)
     args = parser.parse_args()
-    main(args.resolution)
+    if args.mode == 'preview':
+        if args.resolution is not None:
+            parser.error('preview has a fixed resolution of 1800 pixels')
+        main(1800, 'preview.png')
+    else:
+        main(args.resolution or 7000, 'NB3_exploded.png')

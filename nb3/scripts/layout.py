@@ -22,7 +22,6 @@ class Layout:
     path: Path
     groups: dict[str, tuple[float, float, float]]
     colors: dict[str, str]
-    assembled_step: str
     omitted_groups: tuple[str, ...]
 
 
@@ -38,7 +37,7 @@ def load_layout(path: str | Path, known_groups: Iterable[str]) -> Layout:
     except tomllib.TOMLDecodeError as exc:
         raise LayoutError(f"Invalid TOML in {layout_path}: {exc}") from exc
 
-    unexpected_sections = sorted(set(document) - {"groups", "output"})
+    unexpected_sections = sorted(set(document) - {"groups"})
     if unexpected_sections:
         raise LayoutError(
             "Unknown top-level layout section(s): " + ", ".join(unexpected_sections)
@@ -83,23 +82,10 @@ def load_layout(path: str | Path, known_groups: Iterable[str]) -> Layout:
             "Layout group(s) match no assembly group: " + ", ".join(unknown)
         )
 
-    raw_output = document.get("output", {})
-    if not isinstance(raw_output, dict):
-        raise LayoutError("[output] must be a TOML table")
-    unexpected_output = sorted(set(raw_output) - {"assembled_step"})
-    if unexpected_output:
-        raise LayoutError(
-            "Unknown [output] setting(s): " + ", ".join(unexpected_output)
-        )
-    assembled_step = raw_output.get("assembled_step", "selected")
-    if assembled_step not in ("selected", "all"):
-        raise LayoutError("output.assembled_step must be either 'selected' or 'all'")
-
     return Layout(
         path=layout_path,
         groups=groups,
         colors=colors,
-        assembled_step=assembled_step,
         omitted_groups=tuple(sorted(known - set(groups))),
     )
 

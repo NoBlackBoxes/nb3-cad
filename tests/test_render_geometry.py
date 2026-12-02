@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 import unittest
 
 import cadquery as cq
@@ -20,10 +21,24 @@ from render import (  # noqa: E402
     tess,
     visible_object_outlines,
     visible_pcb_surface,
+    whole_object_colors,
 )
 
 
 class RenderGeometryTests(unittest.TestCase):
+    def test_pcb_group_colors_are_not_applied_to_whole_objects(self):
+        parts = [
+            SimpleNamespace(group="pi", kind="board"),
+            SimpleNamespace(group="pi", kind="comp"),
+            SimpleNamespace(group="wheel", kind="comp"),
+        ]
+
+        result = whole_object_colors(
+            parts, {"pi": "#b8d8ff", "wheel": "#353839"}
+        )
+
+        self.assertEqual(result, {"wheel": "#353839"})
+
     def test_clipped_silhouette_omits_geometry_behind_board_plane(self):
         triangle = ((0, 0, -1), (3, 0, 1), (0, 3, 1))
 

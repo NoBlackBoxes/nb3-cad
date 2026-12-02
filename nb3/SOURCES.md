@@ -9,7 +9,7 @@ Models sourced from [Adafruit CAD Parts](https://github.com/adafruit/Adafruit_CA
 
 - "64 Halfsize Breadboard" STEP, used as-is for the centre breadboard.
 
-## Reconstructed in CadQuery (vendor sites unreachable from the sandbox)
+## Reconstructed in CadQuery
 Raspberry Pi 4 (published 85x56 outline, 58x49 hole pattern, connector positions), Coral USB Accelerator (65x30x8),
 Pi camera module, Arduino Nano, mini breadboards, FEETECH FT90R servo, 60x8 wheel, ball caster, speaker,
 standoffs, M2.5 screws, nuts, nylon domed caps.

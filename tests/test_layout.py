@@ -25,15 +25,11 @@ class LayoutTests(unittest.TestCase):
     def test_valid_partial_layout_reports_omissions(self):
         result = self.load(
             """
-            [output]
-            assembled_step = "all"
-
             [groups]
             body = [0, 1.5, -2, "#B8D8FF"]
             """
         )
 
-        self.assertEqual(result.assembled_step, "all")
         self.assertEqual(result.groups["body"], (0.0, 1.5, -2.0))
         self.assertEqual(result.colors, {"body": "#b8d8ff"})
         self.assertEqual(result.omitted_groups, ("speaker",))
@@ -56,12 +52,12 @@ class LayoutTests(unittest.TestCase):
         with self.assertRaisesRegex(LayoutError, "at least one group"):
             self.load("[groups]\n")
 
-    def test_assembled_step_value_is_strict(self):
-        with self.assertRaisesRegex(LayoutError, "either 'selected' or 'all'"):
+    def test_unknown_top_level_section_is_an_error(self):
+        with self.assertRaisesRegex(LayoutError, "Unknown top-level"):
             self.load(
                 """
                 [output]
-                assembled_step = ["all"]
+                obsolete = true
 
                 [groups]
                 body = [0, 0, 0]

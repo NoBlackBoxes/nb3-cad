@@ -72,35 +72,27 @@ def parser() -> argparse.ArgumentParser:
         default=7000,
         help="PNG width in pixels (default: 7000)",
     )
-    preview = commands.add_parser("preview", help="Generate a faster review build")
-    preview.add_argument(
-        "--resolution",
-        type=positive_int,
-        default=1800,
-        help="PNG width in pixels (default: 1800)",
-    )
+    commands.add_parser("preview", help="Generate an 1800-pixel review build")
     commands.add_parser(
         "validate", help="Validate part solids and the exploded-view layout"
     )
     commands.add_parser("parts", help="Export every part plus manifest.csv")
     commands.add_parser("clean", help="Remove reproducible generated outputs")
-    commands.add_parser("rebuild", help="Clean outputs and perform a full build")
     return result
 
 
 def main() -> None:
     args = parser().parse_args()
-    if args.command in {"build", "preview"}:
-        run_script("render.py", args.resolution)
+    if args.command == "build":
+        run_script("render.py", "build", args.resolution)
+    elif args.command == "preview":
+        run_script("render.py", "preview")
     elif args.command == "validate":
         run_script("validate.py")
     elif args.command == "parts":
         run_script("export_parts.py")
     elif args.command == "clean":
         clean_generated()
-    elif args.command == "rebuild":
-        clean_generated()
-        run_script("render.py", 7000)
 
 
 if __name__ == "__main__":

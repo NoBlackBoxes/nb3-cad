@@ -3,7 +3,8 @@
 # Each line is   group = [dx, dy, dz]   : how far that group is moved away from its assembled
 # position, in millimetres. [0, 0, 0] means "stays where it is assembled".
 # Add a quoted color as an optional fourth value: [dx, dy, dz, "#RRGGBB"].
-# Groups without one retain white surfaces; PCB tops retain light gray.
+# For PCB groups it colors only the visible PCB top. For other groups it colors
+# the complete visible object. Uncolored PCB tops retain light gray.
 #
 # HOW TO READ THE THREE NUMBERS (robot faces +Y; the view is isometric from front-right-above)
 #   +dz: UP the page; -dz: DOWN the page (the usual explosion axis)
@@ -13,11 +14,6 @@
 # dx / dy are used only where a part has to slide sideways to come off (wheels, speaker, camera).
 #
 # COMMENT OUT a line (put # in front) to leave that group out of the SVG, PNG and exploded STEP.
-
-[output]
-# "selected": commented-out groups are also left out of NB3_assembled.step
-# "all":      NB3_assembled.step always contains every part
-assembled_step = "all"
 
 [groups]
 
