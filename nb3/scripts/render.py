@@ -237,20 +237,15 @@ def polygon_parts(geometry):
     return []
 
 
-def visible_pcb_geometry(surface, blockers):
-    """Return a PCB's visible fill and its visible exterior perimeter."""
+def visible_pcb_surface(surface, blockers):
+    """Return the part of a PCB top surface not covered by foreground geometry."""
     blocked = safe_union(blockers)
-    visible = surface if blocked.is_empty else surface.difference(blocked)
-    exterior = safe_union([
-        polygon.exterior for polygon in polygon_parts(surface)
-    ])
-    contour = exterior if blocked.is_empty else exterior.difference(blocked)
-    return visible, contour
+    return surface if blocked.is_empty else surface.difference(blocked)
 
 
 def pcb_fills(meshed_items):
-    """Return visible PCB surfaces and exterior contours."""
-    fills, contours = [], []
+    """Return visible PCB top surfaces."""
+    fills = []
     blocker_cache = {}
     for part, shape, _, _ in meshed_items:
         if part.kind != 'board':
@@ -272,12 +267,10 @@ def pcb_fills(meshed_items):
                     blocker_cache[cache_key] = blocker
                 if blocker.intersects(surface):
                     blockers.append(blocker)
-        visible, contour = visible_pcb_geometry(surface, blockers)
+        visible = visible_pcb_surface(surface, blockers)
         if not visible.is_empty:
             fills.append(visible)
-        if not contour.is_empty:
-            contours.append(contour)
-    return fills, contours
+    return fills
 
 
 def svg_polygon_path(geometry, transform):
@@ -295,24 +288,6 @@ def svg_polygon_path(geometry, transform):
                 'M ' + ' L '.join(f'{x:.2f} {y:.2f}' for x, y in points) + ' Z'
             )
     return ' '.join(commands)
-
-
-def svg_lines(geometry, transform, output):
-    """Append SVG polylines for LineString, MultiLineString, or collections."""
-    if geometry.is_empty:
-        return
-    if geometry.geom_type in ('LineString', 'LinearRing'):
-        points = [transform(point) for point in geometry.coords]
-        if len(points) > 1:
-            output.append(
-                '<polyline points="' +
-                ' '.join(f'{x:.2f},{y:.2f}' for x, y in points) +
-                '"/>'
-            )
-        return
-    if hasattr(geometry, 'geoms'):
-        for child in geometry.geoms:
-            svg_lines(child, transform, output)
 
 
 def png_data_uri(rgba):
@@ -395,11 +370,6 @@ class ZBuf:
 
 
 # ---------------------------------------------------------------- dashed alignment lines
-def bbox_of(s):
-    b = s.BoundingBox()
-    return b
-
-
 def alignment_stacks(items):
     """Return list of (p_start, p_end) 3-D dashed segments in exploded space."""
     segs = []
@@ -411,8 +381,6 @@ def alignment_stacks(items):
         ext = np.array([b.xlen, b.ylen, b.zlen])
         ax = int(np.argmax(ext))
         c = np.array([(b.xmin + b.xmax) / 2, (b.ymin + b.ymax) / 2, (b.zmin + b.zmax) / 2])
-        # nuts/domes are short; use the real fastener's axis from the nearest named part
-        key_pt = np.delete(c, ax)
         # original (unexploded) coordinates of the line: subtract explode offset on the transverse axes
         orig = c - np.array(d)
         key = (ax, tuple(np.round(np.delete(orig, ax), 0)))
@@ -449,10 +417,10 @@ def dash(p0, p1, on=2.4, off=1.6):
 
 
 # ---------------------------------------------------------------- main
-def main(png_px=7000, layout_path=DEFAULT_LAYOUT):
+def main(png_px=7000):
     parts = A.build_all()
     try:
-        selected_layout = load_layout(layout_path, (part.group for part in parts))
+        selected_layout = load_layout(DEFAULT_LAYOUT, (part.group for part in parts))
     except LayoutError as exc:
         raise SystemExit(f'Layout error: {exc}') from exc
     report_layout(selected_layout)
@@ -501,7 +469,7 @@ def main(png_px=7000, layout_path=DEFAULT_LAYOUT):
     print('tris', len(tris_all), flush=True)
     object_outlines = visible_object_outlines(edges, object_silhouettes)
     print('object outline runs', len(object_outlines), flush=True)
-    board_fills, _ = pcb_fills(meshed_items)
+    board_fills = pcb_fills(meshed_items)
     zb = ZBuf(
         tris_all,
         owners=triangle_owners if color_palette else None,
@@ -568,6 +536,5 @@ def main(png_px=7000, layout_path=DEFAULT_LAYOUT):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('resolution', nargs='?', type=int, default=7000)
-    parser.add_argument('--layout', default=str(DEFAULT_LAYOUT))
     args = parser.parse_args()
-    main(args.resolution, args.layout)
+    main(args.resolution)

@@ -3,33 +3,29 @@
 Everything here is derived from: KiCad Edge.Cuts / drills (boards), DXF plate outlines (acrylic),
 photo measurements (stack heights, positions) and published part dimensions (see ../SOURCES.md).
 """
-import math, os
+import os
 import cadquery as cq
 from cadquery import Vector as V
 
 import parts as P
-from parts import (box, cyl, cut, fuse, screw, standoff, nut, square_nut, dome_cap, hex_prism, W, PCB_T, ACRYLIC_T,
-                   CX, CY0, board_plate, board_components, load_board, smd_socket, pin_header, aa_holder,
+from parts import (box, cyl, cut, fuse, screw, standoff, nut, square_nut, dome_cap, W, PCB_T, ACRYLIC_T,
+                   CX, CY0, board_plate, board_components, load_board, smd_socket, pin_header,
                    fp_nodes, crtyd_local, fp_world_rect)
 import geom2d as g2
 
 SRC = P.SRC
 MODELS = P.MODELS
 
-# ------------------------------------------------------------------ options
-INCLUDE_EYES_HINDBRAIN = False      # not visible in the six photos -> omitted unless enabled
-
-
 class Part:
-    def __init__(self, name, shape, group, kind='misc', extra=(0, 0, 0)):
-        self.name, self.shape, self.group, self.kind, self.extra = name, shape, group, kind, extra
+    def __init__(self, name, shape, group, kind='misc'):
+        self.name, self.shape, self.group, self.kind = name, shape, group, kind
 
 
 PARTS = []
 
 
-def add(name, shape, group, kind='misc', extra=(0, 0, 0)):
-    PARTS.append(Part(name, shape, group, kind, extra))
+def add(name, shape, group, kind='misc'):
+    PARTS.append(Part(name, shape, group, kind))
     return PARTS[-1]
 
 
@@ -425,12 +421,6 @@ def build_wheel(x_in, y, z, s):
     return w.moved(cq.Location(P.plane_at((x_in, y, z), d)))
 
 
-# ================================================================== optional: eyes / hindbrain (omitted by default)
-def build_optional():
-    if not INCLUDE_EYES_HINDBRAIN:
-        return
-
-
 def build_all():
     PARTS.clear()
     build_body()
@@ -442,7 +432,6 @@ def build_all():
     build_ears()
     build_breadboards_nano()
     build_underside()
-    build_optional()
     return PARTS
 
 

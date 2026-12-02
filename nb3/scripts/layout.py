@@ -1,4 +1,4 @@
-"""Load and validate exploded-view layouts."""
+"""Load and validate the exploded-view layout."""
 
 from __future__ import annotations
 

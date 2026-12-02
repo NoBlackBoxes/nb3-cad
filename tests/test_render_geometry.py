@@ -19,7 +19,7 @@ from render import (  # noqa: E402
     projected_silhouette,
     tess,
     visible_object_outlines,
-    visible_pcb_geometry,
+    visible_pcb_surface,
 )
 
 
@@ -70,14 +70,13 @@ class RenderGeometryTests(unittest.TestCase):
         self.assertAlmostEqual(plane, 1.0)
         self.assertFalse(surface.is_empty)
 
-    def test_pcb_contour_excludes_edge_hidden_by_blocker(self):
+    def test_pcb_fill_excludes_area_hidden_by_blocker(self):
         surface = polygon_box(0, 0, 10, 10)
         blocker = polygon_box(4, -1, 6, 2)
 
-        visible, contour = visible_pcb_geometry(surface, [blocker])
+        visible = visible_pcb_surface(surface, [blocker])
 
         self.assertAlmostEqual(visible.area, 96.0)
-        self.assertAlmostEqual(contour.length, 38.0)
 
     def test_object_outlines_exclude_internal_edges(self):
         silhouette = polygon_box(0, 0, 10, 10)

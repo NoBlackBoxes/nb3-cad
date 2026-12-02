@@ -44,14 +44,14 @@ pwr_screw_bot = [0, 0, -28]       # hold the power-board standoffs, straight dow
 # ============ POWER BOARD (small buck converter under the Pi) ============
 
 pwr_standoff  = [0, 0, 14, "#666699"] # four 7 mm standoffs standing on the body, up
-power         = [0, 0, 30, "#ffd6a5"] # the board itself, up
+power         = [0, 0, 35, "#ffd6a5"] # the board itself, up
 pwr_screw_top = [0, 0, 46]        # screws from above through the board, up
 
 
 # ============================ RASPBERRY PI STACK ============================
 
 pi_lower = [0, 0, 14, "#666699"] # 20 mm standoffs between body and Pi, up
-pi       = [0, 0, 60, "#b8d8ff"] # Raspberry Pi 4, up
+pi       = [0, 0, 60, "#2e8b57"] # Raspberry Pi 4, up
 pi_upper = [0, 0, 78, "#666699"] # 20 mm standoffs between Pi and cortex plate, up
 
 
@@ -69,7 +69,7 @@ coral_nut    = [0, 0, 150]        # nuts on top of the Coral, up
 camera_plate     = [0, 0, 128]    # vertical acrylic camera mount standing on the plate, up
 camera_clamp     = [0, 0, 72]     # centre screw coming up from under the cortex plate
 camera_clamp_nut = [0, 0, 110]      # its nut, trapped in the camera plate, up
-camera           = [0, 34, 128]   # camera board + lens: up AND 34 mm forward (right/down on page)
+camera           = [0, 34, 128, "#2e8b57"]   # camera board + lens: up AND 34 mm forward (right/down on page)
 camera_screw     = [0, 52, 128]   # its four screws: up AND 52 mm forward (in front of the board)
 camera_nut       = [0, -22, 128]  # nuts behind the camera plate: up AND 22 mm toward the rear
 
@@ -91,15 +91,15 @@ spk_ear_nut   = [0, 14, 34]       # speaker ear nuts, behind the frame
 
 # =================== SMALL BOARDS PLUGGED INTO THE BODY ===================
 
-mouth = [0, 0, 62]                # lifted straight up
+mouth = [0, 0, 33, "#ffd6a5"]                # lifted straight up
 # ear_L = [0, 0, 62]
-ear_R = [0, 0, 62]
+ear_R = [0, 0, 25, "#ffd6a5"]
 
 
 # ===================== BREADBOARDS AND ARDUINO NANO =====================
 
 halfboard     = [0, 0, 14]        # half-size breadboard, up
-nano          = [0, 0, 44]        # Arduino Nano, up (above the breadboard)
+nano          = [0, 0, 44, "#2e8b57"]        # Arduino Nano, up (above the breadboard)
 mini_mid_L    = [0, 0, 14]        # four mini breadboards, up
 mini_mid_R    = [0, 0, 14]
 mini_spinal_L = [0, 0, 14]
@@ -118,11 +118,11 @@ caster_ball   = [0, 0, -52]       # the ball, down (lowest)
 # Rule: servo, strap and strap screws go STRAIGHT DOWN (dx = dy = 0) so they stay under their slot.
 #       The wheel only slides OUT along X (dx) and keeps the servo's dz, so it stays on the axle line.
 
-servo_R       = [0, 0, -14]       # servo, straight down
+servo_R       = [0, 0, -14, "#8c92ac"]       # servo, straight down
 servo_strap_R = [0, 0, -34]       # acrylic strap under the servo, straight down
 strap_screw_R = [0, 0, -54]       # strap screws from below, straight down
 strap_nut_R   = [0, 0, 14]        # nuts on top of the body, up
-wheel_R       = [45, 0, -14]      # wheel slides 70 mm out to the robot's right (left/down on page)
+wheel_R       = [45, 0, -14, "#353839"]      # wheel slides 70 mm out to the robot's right (left/down on page)
 wheel_screw_R = [60, 0, -14]     # wheel screw, 112 mm out on the same axle line
 
 

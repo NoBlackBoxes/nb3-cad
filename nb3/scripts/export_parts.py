@@ -1,5 +1,4 @@
 """Export every part as an individual STEP file (assembled position) plus a manifest CSV."""
-import argparse
 import os, csv
 import cadquery as cq
 import assemble as A
@@ -7,13 +6,9 @@ from layout import DEFAULT_LAYOUT, LayoutError, load_layout, report_layout
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'out', 'parts')
 os.makedirs(OUT, exist_ok=True)
-parser = argparse.ArgumentParser()
-parser.add_argument('--layout', default=str(DEFAULT_LAYOUT))
-args = parser.parse_args()
-
 parts = A.build_all()
 try:
-    selected_layout = load_layout(args.layout, (part.group for part in parts))
+    selected_layout = load_layout(DEFAULT_LAYOUT, (part.group for part in parts))
 except LayoutError as exc:
     raise SystemExit(f'Layout error: {exc}') from exc
 report_layout(selected_layout)

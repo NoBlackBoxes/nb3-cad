@@ -18,4 +18,4 @@ standoffs, M2.5 screws, nuts, nylon domed caps.
 Batteries, wires, cables, black brass-ended posts, eyes and hindbrain boards (not in the photos), camera board PCB file (empty).
 
 ## Regenerate
-`PYTHONPATH=scripts python3 scripts/render.py 7000 --layout layouts/full.toml` -> out/NB3_exploded.{svg,png,step}, out/NB3_assembled.step
+From the repository root, run `uv run nb3 build`. Outputs are written to `nb3/out/`.

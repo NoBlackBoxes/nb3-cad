@@ -3,12 +3,12 @@
 World frame (mm): origin on the body-board centre line, Z up, body board occupies z = 0..1.6.
   X = kx - 124.5 (right), Y = 123.25 - ky (front = +Y), where (kx, ky) are KiCad body-board coordinates.
 """
-import math, os, glob, re
+import math, os
 import cadquery as cq
 from cadquery import Vector as V
 
 import geom2d as g2
-from kicad_io import load as kc_load, find, f1, xy, xform, layer_of, holes as kc_holes
+from kicad_io import find, f1, xy, xform, layer_of, holes as kc_holes
 
 SRC = os.path.join(os.path.dirname(__file__), '..', 'src')
 MODELS = os.path.join(os.path.dirname(__file__), '..', 'models')
@@ -30,10 +30,6 @@ def box(x0, x1, y0, y1, z0, z1):
 
 def cyl(r, p, d, h):
     return cq.Solid.makeCylinder(r, h, V(*p), V(*d))
-
-
-def sph(r, c):
-    return cq.Solid.makeSphere(r, V(*c), V(0, 0, 1), -90, 90, 360)
 
 
 def cut(a, *bs):
@@ -74,9 +70,8 @@ def screw(head_at, d, L, dia=2.5, head_d=5.0, head_h=1.7):
     p = V(*head_at)
     pl = plane_at((p.x, p.y, p.z), (d.x, d.y, d.z))
     shank = cq.Workplane(pl).circle(dia / 2).extrude(L)
-    head = (cq.Workplane(pl.rotated((180, 0, 0)) if False else cq.Plane(origin=p, xDir=pl.xDir, normal=-d))
+    head = (cq.Workplane(cq.Plane(origin=p, xDir=pl.xDir, normal=-d))
             .circle(head_d / 2).extrude(head_h))
-    head = head.faces('>Z').edges().fillet(0.5) if False else head
     # fillet the outer top edge of the head (the end away from the shank)
     try:
         head = head.faces('>Z').edges().fillet(0.55)
@@ -106,11 +101,6 @@ def square_nut(p, d, t=2.0, side=5.5, bore=2.5):
             .extrude(t)
             .cut(cq.Workplane(pl).circle(bore / 2).extrude(t))
             .val())
-
-
-def washer(p, d, od=6.0, t=0.5, idia=2.7):
-    pl = plane_at(p, d)
-    return cq.Workplane(pl).circle(od / 2).circle(idia / 2).extrude(t).val()
 
 
 def dome_cap(p, d, h=4.0):
@@ -176,7 +166,7 @@ def fp_world_rect(fp, local, Tb):
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def smd_socket(rect, z0, up=True, h=8.5, npins=None, rows_along='y'):
+def smd_socket(rect, z0, up=True, h=8.5):
     """Black female socket body with square pin pockets."""
     x0, y0, x1, y1 = rect
     z1 = z0 + h if up else z0 - h
@@ -228,7 +218,6 @@ def aa_holder(rect, z0, h=15.0):
     r = 7.4
     zc = z0 + 1.2 + r
     if along_x:
-        c = cyl(r, (x0 - 1, (y0 + y1) / 2, zc), (1, 0, 0), (x1 - x0) + 2)
         # contact end walls stay: shorten cut
         c = cyl(r, (x0 + 2.0, (y0 + y1) / 2, zc), (1, 0, 0), (x1 - x0) - 4.0)
         top = box(x0 + 2.0, x1 - 2.0, (y0 + y1) / 2 - r, (y0 + y1) / 2 + r, zc, z0 + h + 1)
@@ -265,7 +254,7 @@ COMP_RULES = [
 ]
 
 
-def board_components(b, Tb, z_face, up=True, include_rules=None, skip_refs=(), only_refs=None):
+def board_components(b, Tb, z_face, up=True, skip_refs=(), only_refs=None):
     """Create simple solid bodies for the significant footprints of a board."""
     parts = []
     for fp in fp_nodes(b['root']):

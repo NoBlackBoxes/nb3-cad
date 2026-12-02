@@ -14,7 +14,6 @@ ROOT = Path(__file__).resolve().parent
 NB3_DIR = ROOT / "nb3"
 SCRIPTS_DIR = NB3_DIR / "scripts"
 OUT_DIR = NB3_DIR / "out"
-DEFAULT_LAYOUT = NB3_DIR / "layouts" / "full.toml"
 
 
 def run_script(name: str, *args: object) -> None:
@@ -66,13 +65,6 @@ def parser() -> argparse.ArgumentParser:
     )
     commands = result.add_subparsers(dest="command", required=True)
 
-    def add_layout_argument(command: argparse.ArgumentParser) -> None:
-        command.add_argument(
-            "--layout",
-            default=str(DEFAULT_LAYOUT),
-            help=f"TOML exploded-view layout (default: {DEFAULT_LAYOUT.relative_to(ROOT)})",
-        )
-
     build = commands.add_parser("build", help="Generate full CAD and illustration outputs")
     build.add_argument(
         "--resolution",
@@ -80,8 +72,6 @@ def parser() -> argparse.ArgumentParser:
         default=7000,
         help="PNG width in pixels (default: 7000)",
     )
-    add_layout_argument(build)
-
     preview = commands.add_parser("preview", help="Generate a faster review build")
     preview.add_argument(
         "--resolution",
@@ -89,33 +79,28 @@ def parser() -> argparse.ArgumentParser:
         default=1800,
         help="PNG width in pixels (default: 1800)",
     )
-    add_layout_argument(preview)
-
-    validate = commands.add_parser(
-        "validate", help="Validate part solids and an exploded-view layout"
+    commands.add_parser(
+        "validate", help="Validate part solids and the exploded-view layout"
     )
-    add_layout_argument(validate)
-    parts = commands.add_parser("parts", help="Export every part plus manifest.csv")
-    add_layout_argument(parts)
+    commands.add_parser("parts", help="Export every part plus manifest.csv")
     commands.add_parser("clean", help="Remove reproducible generated outputs")
-    rebuild = commands.add_parser("rebuild", help="Clean outputs and perform a full build")
-    add_layout_argument(rebuild)
+    commands.add_parser("rebuild", help="Clean outputs and perform a full build")
     return result
 
 
 def main() -> None:
     args = parser().parse_args()
     if args.command in {"build", "preview"}:
-        run_script("render.py", args.resolution, "--layout", args.layout)
+        run_script("render.py", args.resolution)
     elif args.command == "validate":
-        run_script("validate.py", "--layout", args.layout)
+        run_script("validate.py")
     elif args.command == "parts":
-        run_script("export_parts.py", "--layout", args.layout)
+        run_script("export_parts.py")
     elif args.command == "clean":
         clean_generated()
     elif args.command == "rebuild":
         clean_generated()
-        run_script("render.py", 7000, "--layout", args.layout)
+        run_script("render.py", 7000)
 
 
 if __name__ == "__main__":
