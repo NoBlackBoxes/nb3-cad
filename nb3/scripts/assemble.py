@@ -404,9 +404,26 @@ def build_breadboards_nano():
                           z_n + 1.6, z_n + 3.3), 'nano', 'comp')
     for s in (-7.62, 7.62):                                                         # 15-pin rows
         strip = box(s - 1.27, s + 1.27, Yn - 19.05, Yn + 19.05, z_n - 2.5, z_n)
-        pins = [box(s - 0.32, s + 0.32, Yn - 19.05 + i * 2.54 - 0.32, Yn - 19.05 + i * 2.54 + 0.32, z_n - 8.5, z_n + 3.0)
-                for i in range(15)]
-        add(f'nano_header_{"L" if s < 0 else "R"}', fuse(strip, *pins), 'nano', 'comp')
+        lower_pins = [
+            box(s - 0.32, s + 0.32,
+                Yn - 19.05 + i * 2.54 - 0.32,
+                Yn - 19.05 + i * 2.54 + 0.32,
+                z_n - 8.5, z_n)
+            for i in range(15)
+        ]
+        upper_pins = [
+            box(s - 0.32, s + 0.32,
+                Yn - 19.05 + i * 2.54 - 0.32,
+                Yn - 19.05 + i * 2.54 + 0.32,
+                z_n + PCB_T, z_n + 3.0)
+            for i in range(15)
+        ]
+        side = 'L' if s < 0 else 'R'
+        # The invisible section inside the PCB is omitted: overlapping solids
+        # make OpenCascade expose through-board pin edges during HLR.
+        add(f'nano_header_{side}', fuse(strip, *lower_pins), 'nano', 'comp')
+        add(f'nano_pin_tops_{side}', cq.Compound.makeCompound(upper_pins),
+            'nano', 'comp')
 
 
 # ================================================================== UNDERSIDE: ball caster, servos, wheels
