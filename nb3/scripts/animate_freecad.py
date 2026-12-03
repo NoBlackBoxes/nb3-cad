@@ -14,6 +14,13 @@ import FreeCAD as App
 import FreeCADGui as Gui
 import Part
 
+# Lighting. HEADLIGHT is FreeCAD's camera light in percent (FreeCAD default 100;
+# values above 100 brighten, below darken). EMISSIVE adds a shading-independent
+# glow as a fraction of each part's own color (0 = off, 0.5 = strong lift).
+HEADLIGHT = 120
+EMISSIVE = 0.15
+VIEW_PARAMS = "User parameter:BaseApp/Preferences/View"
+
 
 def env_path(name: str) -> Path:
     return Path(os.environ[name]).resolve()
@@ -39,6 +46,23 @@ def main() -> None:
         rows = [row for row in csv.DictReader(stream) if row["enabled"] == "True"]
 
     board_groups = {row["group"] for row in rows if row["kind"] == "board"}
+    # The headlight is read from user preferences when the 3D view is created, so
+    # set it before newDocument() and restore the user's value afterwards.
+    params = App.ParamGet(VIEW_PARAMS)
+    had_headlight = "HeadlightIntensity" in params.GetInts()
+    previous_headlight = params.GetInt("HeadlightIntensity", 100)
+    params.SetInt("HeadlightIntensity", HEADLIGHT)
+    try:
+        render(manifest, rows, board_groups, frames_dir, width, height, frame_count)
+    finally:
+        if had_headlight:
+            params.SetInt("HeadlightIntensity", previous_headlight)
+        else:
+            params.RemInt("HeadlightIntensity")
+    Gui.getMainWindow().close()
+
+
+def render(manifest, rows, board_groups, frames_dir, width, height, frame_count) -> None:
     document = App.newDocument("NB3Animation")
     objects = []
     for index, row in enumerate(rows):
@@ -54,10 +78,14 @@ def main() -> None:
             obj.ViewObject.ShapeColor = rgb("#e6e6e6")
         else:
             obj.ViewObject.ShapeColor = (1.0, 1.0, 1.0)
-        # Lift FreeCAD's dark viewport shading while preserving each part's color.
-        obj.ViewObject.ShapeMaterial.EmissiveColor = tuple(
-            channel * 0.50 for channel in obj.ViewObject.ShapeColor
-        )
+        if EMISSIVE:
+            # FreeCAD 1.0: ShapeAppearance returns copies, so the edited material
+            # must be assigned back (editing ShapeMaterial in place has no effect).
+            material = obj.ViewObject.ShapeAppearance[0]
+            material.EmissiveColor = tuple(
+                channel * EMISSIVE for channel in obj.ViewObject.ShapeColor[:3]
+            )
+            obj.ViewObject.ShapeAppearance = [material]
         obj.ViewObject.LineColor = (0.08, 0.08, 0.08)
         obj.ViewObject.LineWidth = 1.0
         try:
@@ -98,7 +126,6 @@ def main() -> None:
 
     App.closeDocument(document.Name)
     print(f"Rendered {frame_count} animation frames")
-    Gui.getMainWindow().close()
 
 
 if __name__ == "__main__":
