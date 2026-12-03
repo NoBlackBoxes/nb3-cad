@@ -16,9 +16,10 @@ from render import (  # noqa: E402
     ZBuf,
     alignment_stacks,
     clipped_silhouette,
+    output_stem,
+    png_filename,
     png_data_uri,
     pcb_top_surface,
-    part_color_owner,
     projected_silhouette,
     tess,
     visible_object_outlines,
@@ -28,6 +29,15 @@ from render import (  # noqa: E402
 
 
 class RenderGeometryTests(unittest.TestCase):
+    def test_output_stem_contains_layout_name(self):
+        self.assertEqual(output_stem("assembled"), "NB3_assembled")
+
+    def test_png_filename_contains_resolution(self):
+        self.assertEqual(
+            png_filename("assembled", 1800),
+            "NB3_assembled_1800.png",
+        )
+
     def test_pcb_group_colors_are_not_applied_to_whole_objects(self):
         parts = [
             SimpleNamespace(group="pi", kind="board"),
@@ -40,35 +50,6 @@ class RenderGeometryTests(unittest.TestCase):
         )
 
         self.assertEqual(result, {"wheel": "#353839"})
-
-    def test_uncolored_components_mask_pcb_fills_without_masking_boards(self):
-        colored_group_owners = {"wheel": 1}
-        mask_owner = 2
-
-        self.assertEqual(
-            part_color_owner(
-                SimpleNamespace(group="nano", kind="board"),
-                colored_group_owners,
-                mask_owner,
-            ),
-            0,
-        )
-        self.assertEqual(
-            part_color_owner(
-                SimpleNamespace(group="nano", kind="comp"),
-                colored_group_owners,
-                mask_owner,
-            ),
-            mask_owner,
-        )
-        self.assertEqual(
-            part_color_owner(
-                SimpleNamespace(group="wheel", kind="comp"),
-                colored_group_owners,
-                mask_owner,
-            ),
-            colored_group_owners["wheel"],
-        )
 
     def test_clipped_silhouette_omits_geometry_behind_board_plane(self):
         triangle = ((0, 0, -1), (3, 0, 1), (0, 3, 1))

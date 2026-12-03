@@ -23,7 +23,7 @@ from shapely.geometry import Point, Polygon
 from shapely.validation import make_valid
 from shapely.ops import unary_union
 import assemble as A
-from layout import DEFAULT_LAYOUT, LayoutError, load_layout, report_layout
+from layout import LAYOUT_NAMES, LAYOUTS, LayoutError, load_layout, report_layout
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'out')
 os.makedirs(OUT, exist_ok=True)
@@ -34,7 +34,6 @@ PCB_PLANE_EPS = 0.05             # Ignore blockers no more than this far above a
 PCB_SURFACE_HEAL = 0.01          # Close hairline gaps in tessellated PCB surfaces.
 OBJECT_OUTLINE_WIDTH = 1.05      # Medium stroke for each visible object boundary.
 OBJECT_OUTLINE_TOLERANCE = 0.12  # Match HLR edges to tessellated object boundaries.
-FOREGROUND_MASK = '#ffffff'      # Opaque faces stop PCB color showing through components.
 
 def select(parts, groups):
     """Keep only parts whose assembly group is enabled by the layout."""
@@ -56,13 +55,6 @@ def whole_object_colors(parts, colors):
         for group, color in colors.items()
         if group not in board_groups
     }
-
-
-def part_color_owner(part, colored_group_owners, mask_owner):
-    """Choose the raster owner for a part without covering vector PCB fills."""
-    if part.kind == 'board':
-        return 0
-    return colored_group_owners.get(part.group, mask_owner)
 
 
 # ---------------------------------------------------------------- projection
@@ -469,24 +461,31 @@ def dash(p0, p1, on=2.4, off=1.6):
     return out
 
 
+def output_stem(layout_name):
+    """Return the common output stem for a named layout."""
+    return f'NB3_{layout_name}'
+
+
+def png_filename(layout_name, resolution):
+    """Return the generated PNG name for a layout and pixel width."""
+    return f'{output_stem(layout_name)}_{resolution}.png'
+
+
 # ---------------------------------------------------------------- main
-def main(png_px, png_name):
+def main(png_px, layout_path):
     parts = A.build_all()
     try:
-        selected_layout = load_layout(DEFAULT_LAYOUT, (part.group for part in parts))
+        selected_layout = load_layout(layout_path, (part.group for part in parts))
     except LayoutError as exc:
         raise SystemExit(f'Layout error: {exc}') from exc
     report_layout(selected_layout)
     items = exploded(parts, selected_layout.groups)
-    # STEP (assembled + exploded, named, editable)
-    asm = cq.Assembly(name='NB3_exploded')
-    asm0 = cq.Assembly(name='NB3_assembled')
+    stem = output_stem(selected_layout.path.stem)
+    # STEP for the selected layout (named and editable)
+    asm = cq.Assembly(name=stem)
     for p, sh, d in items:
         asm.add(sh, name=p.name)
-    for p in parts:
-        asm0.add(p.shape, name=p.name)
-    asm.save(os.path.join(OUT, 'NB3_exploded.step'))
-    asm0.save(os.path.join(OUT, 'NB3_assembled.step'))
+    asm.save(os.path.join(OUT, f'{stem}.step'))
     print('STEP written')
 
     comp = cq.Compound.makeCompound([sh for _, sh, _ in items])
@@ -507,17 +506,15 @@ def main(png_px, png_name):
         group: index
         for index, group in enumerate(solid_colors, start=1)
     }
-    mask_owner = len(group_owner) + 1
     color_palette = {
         group_owner[group]: color
         for group, color in solid_colors.items()
     }
-    color_palette[mask_owner] = FOREGROUND_MASK
     for p, sh, d in items:
         t = tess(sh)
         meshed_items.append((p, sh, d, t))
         tris_all += t
-        owner = part_color_owner(p, group_owner, mask_owner)
+        owner = group_owner.get(p.group, 0)
         triangle_owners.extend([owner] * len(t))
         object_silhouettes.append(projected_silhouette(t))
     print('tris', len(tris_all), flush=True)
@@ -580,21 +577,19 @@ def main(png_px, png_name):
         pa, pb = tx(a), tx(b)
         svg.append(f'<line x1="{pa[0]:.2f}" y1="{pa[1]:.2f}" x2="{pb[0]:.2f}" y2="{pb[1]:.2f}"/>')
     svg.append('</g></svg>')
-    svg_path = os.path.join(OUT, 'NB3_exploded.svg')
+    svg_path = os.path.join(OUT, f'{stem}.svg')
     open(svg_path, 'w').write('\n'.join(svg))
     import cairosvg
-    cairosvg.svg2png(url=svg_path, write_to=os.path.join(OUT, png_name), output_width=png_px, background_color='white')
+    png_path = os.path.join(
+        OUT, png_filename(selected_layout.path.stem, png_px)
+    )
+    cairosvg.svg2png(url=svg_path, write_to=png_path, output_width=png_px, background_color='white')
     print('done', Wd, Ht)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('mode', choices=('build', 'preview'))
-    parser.add_argument('resolution', nargs='?', type=int)
+    parser.add_argument('resolution', nargs='?', type=int, default=7000)
+    parser.add_argument('--layout', choices=LAYOUT_NAMES, default='exploded')
     args = parser.parse_args()
-    if args.mode == 'preview':
-        if args.resolution is not None:
-            parser.error('preview has a fixed resolution of 1800 pixels')
-        main(1800, 'preview.png')
-    else:
-        main(args.resolution or 7000, 'NB3_exploded.png')
+    main(args.resolution, LAYOUTS[args.layout])

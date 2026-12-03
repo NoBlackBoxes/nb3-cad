@@ -10,7 +10,9 @@ import tomllib
 from typing import Iterable
 
 
-DEFAULT_LAYOUT = Path(__file__).resolve().parent.parent / "layouts" / "full.toml"
+LAYOUTS_DIR = Path(__file__).resolve().parent.parent / "layouts"
+LAYOUT_NAMES = ("exploded", "assembled")
+LAYOUTS = {name: LAYOUTS_DIR / f"{name}.toml" for name in LAYOUT_NAMES}
 
 
 class LayoutError(ValueError):

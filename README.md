@@ -32,35 +32,39 @@ create the environment and install the locked dependencies:
 uv sync
 ```
 
-Run a quick review build:
+Run a smaller exploded or assembled review build:
 
 ```bash
-uv run nb3 preview
+uv run nb3 build --layout exploded --resolution 1800
+uv run nb3 build --layout assembled --resolution 1800
 ```
 
-Run the full 7000-pixel build:
+Run the full 7000-pixel exploded build:
 
 ```bash
-uv run nb3 build
+uv run nb3 build --layout exploded
 ```
 
-Rendering can take several minutes. Shared outputs are written to `nb3/out/`:
+Rendering can take several minutes. Outputs are written to `nb3/out/` and use
+the selected layout name:
 
-- `NB3_assembled.step` — named assembled CAD model
-- `NB3_exploded.step` — named exploded CAD model
-- `NB3_exploded.svg` — editable SVG with vector linework and embedded group colors
+- `NB3_<layout>.step` — named CAD model in the selected layout
+- `NB3_<layout>.svg` — editable SVG with vector linework and embedded colors
+- `NB3_<layout>_<resolution>.png` — raster image at the requested pixel width
 
-`build` also writes `NB3_exploded.png` at the requested resolution. `preview`
-instead writes only `preview.png` at a fixed width of 1800 pixels.
+For example, an 1800-pixel assembled build writes `NB3_assembled.step`,
+`NB3_assembled.svg`, and `NB3_assembled_1800.png`.
 
 ## Commands
 
 ```bash
 uv run nb3 validate                 # construct parts and check solid validity
 uv run nb3 parts                    # export every part plus manifest.csv
-uv run nb3 preview                  # 1800-pixel review build
-uv run nb3 build                    # 7000-pixel full build
-uv run nb3 build --resolution 5000
+uv run nb3 build --layout exploded  # 7000-pixel exploded build
+uv run nb3 build --layout assembled # 7000-pixel assembled build
+uv run nb3 build --layout exploded --resolution 1800
+uv run nb3 build --layout assembled --resolution 1800
+uv run nb3 build --layout exploded --resolution 5000
 uv run nb3 clean                    # remove reproducible files from nb3/out/
 ```
 
@@ -86,7 +90,8 @@ uv run nb3 clean                    # remove reproducible files from nb3/out/
     │   ├── geom2d.py
     │   └── kicad_io.py
     ├── layouts/
-    │   └── full.toml      # exploded offsets, omissions, and group colors
+    │   ├── exploded.toml  # exploded offsets, omissions, and group colors
+    │   └── assembled.toml # zero offsets with the same color controls
     ├── src/               # authoritative KiCad, DXF and photo inputs
     ├── models/            # retained external CAD models
     ├── out/               # generated deliverables
@@ -107,14 +112,14 @@ sequenceDiagram
     participant Assembly as assemble.py
     participant Geometry as parts.py / geom2d.py / kicad_io.py
     participant Sources as src/ and models/
-    participant Layout as layouts/full.toml
+    participant Layout as layouts/exploded.toml or assembled.toml
     participant Output as nb3/out/
 
-    Developer->>uv: uv run nb3 preview/build
+    Developer->>uv: uv run nb3 build [--resolution N]
     uv->>CLI: nb3_cli.main()
     Note over uv,CLI: Registered in pyproject.toml
 
-    CLI->>Render: Run preview or build mode
+    CLI->>Render: Run with selected resolution and layout
     Render->>Assembly: build_all()
 
     loop Build each robot subsystem
@@ -130,17 +135,12 @@ sequenceDiagram
     Render->>Layout: Load offsets, omissions and colors
     Layout-->>Render: Validated group configuration
     Render->>Render: Select groups and apply offsets
-    Render->>Output: NB3_assembled.step
-    Render->>Output: NB3_exploded.step
+    Render->>Output: NB3_layout.step
     Render->>Render: Hidden-line removal and tessellation
     Render->>Render: PCB fills, colors and object outlines
-    Render->>Output: NB3_exploded.svg
+    Render->>Output: NB3_layout.svg
 
-    alt preview
-        Render->>Output: preview.png at 1800 px
-    else build
-        Render->>Output: NB3_exploded.png at requested resolution
-    end
+    Render->>Output: NB3_layout_N.png at requested resolution
 
     Render-->>CLI: Complete
     CLI-->>Developer: Command finished
@@ -156,7 +156,7 @@ sequenceDiagram
     participant Validate as validate.py
     participant Export as export_parts.py
     participant Assembly as assemble.py
-    participant Layout as layouts/full.toml
+    participant Layout as layouts/exploded.toml or assembled.toml
     participant Output as nb3/out/
 
     Developer->>uv: uv run nb3 validate/parts/clean
@@ -188,7 +188,8 @@ sequenceDiagram
   orientations, mounting relationships, and imported-model selection in
   `nb3/scripts/assemble.py`.
 - Change exploded spacing, omit groups, or assign optional opaque group colors
-  in `nb3/layouts/full.toml`.
+  in `nb3/layouts/exploded.toml`. Maintain the zero-offset assembled view in
+  `nb3/layouts/assembled.toml`.
 - Change projection, default PCB surface color, line weights, alignment lines,
   or SVG composition in `nb3/scripts/render.py`.
 - Keep authoritative KiCad, DXF, and photographic inputs in `nb3/src/`.
@@ -198,8 +199,8 @@ sequenceDiagram
   files. `nb3/scripts/export_parts.py` generates the individual part STEP files
   and `manifest.csv`.
 
-Run `uv run nb3 validate` after geometry changes and `uv run nb3 preview` before
-committing a full-resolution render.
+Run `uv run nb3 validate` after geometry changes and
+`uv run nb3 build --resolution 1800` before committing a full-resolution render.
 
 ## Exploded-view layout
 
@@ -216,15 +217,17 @@ pi = [0, 0, 60, "#b8d8ff"]  # optional opaque group color
 # speaker = [0, 62, 34]     # omitted from exploded outputs
 ```
 
-Commented groups are omitted from the exploded STEP, SVG, and PNG. The assembled
-STEP always contains the complete assembly.
+Commented groups are omitted from that layout's STEP, SVG, and PNG. Enabled
+groups use the offsets and colors from the selected file.
 
-Every command uses `nb3/layouts/full.toml`. Layout validation rejects missing
-files, invalid TOML, offsets other than three finite numbers, configured names
-that match no assembly group, and unknown settings. Assembly groups absent from
-the file are intentional omissions and are reported when the command runs.
-Optional fourth values must use quoted `#RRGGBB`; groups without one keep white
-surfaces and PCBs keep light-gray tops.
+Commands use `nb3/layouts/exploded.toml` by default. Pass `--layout assembled`
+to `build`, `validate`, or `parts` to use
+`nb3/layouts/assembled.toml` instead. Layout validation rejects missing files,
+invalid TOML, offsets other than three finite numbers, configured names that
+match no assembly group, and unknown settings. Assembly groups absent from the
+selected file are intentional omissions and are reported when the command
+runs. Optional fourth values must use quoted `#RRGGBB`; groups without one keep
+white surfaces and PCBs keep light-gray tops.
 
 ## Environment maintenance
 
