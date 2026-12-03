@@ -5,6 +5,18 @@ renderer used to generate its exploded technical illustrations. It combines
 the original KiCad boards and DXF plates with maintained component geometry to
 produce STEP models, SVG linework, and high-resolution PNG output.
 
+Three Python packages do most of the specialist geometry work:
+
+- **CadQuery** is a Python CAD library. The scripts use it to construct solid
+  parts, place them in the assembly, and export the assembled and exploded STEP
+  models.
+- **ezdxf** reads the original DXF drawings. Those drawings define the 2D
+  outlines, holes, and slots of the laser-cut acrylic parts before CadQuery
+  turns them into 3D plates.
+- **Shapely** performs 2D computational geometry for the illustration renderer.
+  It combines and clips projected polygons to determine visible surfaces,
+  fills, and outlines in the final SVG; it does not create the 3D CAD model.
+
 ![NB3 exploded technical illustration](docs/nb3-exploded.png)
 
 Source CAD and reference images live under [`nb3/`](nb3/), separate from scripts

@@ -88,7 +88,7 @@ spk_ear_nut   = [0, 14, 34]       # speaker ear nuts, behind the frame
 # =================== SMALL BOARDS PLUGGED INTO THE BODY ===================
 
 mouth = [0, 0, 33, "#ffd6a5"]                # lifted straight up
-# ear_L = [0, 0, 62]
+ear_L = [0, 0, 0, "#ffd6a5"]
 ear_R = [0, 0, 25, "#ffd6a5"]
 
 
@@ -127,10 +127,10 @@ wheel_screw_R      = [60, 0, -14] # wheel screw farther out on the same axle lin
 # Same rules, mirrored: dx is NEGATIVE for the wheel. If you enable these, use the same dz as the
 # +X side so both wheels stay on one axle line.
 
-# servo_L            = [0, 0, -14]
-# servo_standoff_L   = [0, 0, -14]
-# servo_strap_L      = [0, 0, -34]
-# strap_screw_L      = [0, 0, -54]
-# strap_screw_top_L  = [0, 0, 14]
-# wheel_L            = [-70, 0, -14]
-# wheel_screw_L      = [-112, 0, -14]
+servo_L            = [0, 0, 0, "#8c92ac"]
+servo_standoff_L   = [0, 0, 0, "#666699"]
+servo_strap_L      = [0, 0, 0]
+strap_screw_L      = [0, 0, 0]
+strap_screw_top_L  = [0, 0, 0]
+wheel_L            = [0, 0, 0, "#353839"]
+wheel_screw_L      = [0, 0, 0]
