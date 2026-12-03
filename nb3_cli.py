@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import math
 import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -49,6 +51,9 @@ def clean_generated() -> None:
             (OUT_DIR / f"NB3_{layout_name}{suffix}").unlink(missing_ok=True)
         for png_path in OUT_DIR.glob(f"NB3_{layout_name}_*.png"):
             png_path.unlink()
+    for animation_path in OUT_DIR.glob("NB3_exploded_animation_*"):
+        if animation_path.suffix in (".mp4", ".gif"):
+            animation_path.unlink()
     parts_dir = OUT_DIR / "parts"
     if parts_dir.exists():
         shutil.rmtree(parts_dir)
@@ -60,6 +65,82 @@ def positive_int(value: str) -> int:
     if parsed <= 0:
         raise argparse.ArgumentTypeError("resolution must be a positive integer")
     return parsed
+
+
+def positive_float(value: str) -> float:
+    parsed = float(value)
+    if not math.isfinite(parsed) or parsed <= 0:
+        raise argparse.ArgumentTypeError("duration must be a positive finite number")
+    return parsed
+
+
+def animation_resolution(value: str) -> int:
+    parsed = positive_int(value)
+    if parsed % 2:
+        raise argparse.ArgumentTypeError("animation resolution must be even")
+    return parsed
+
+
+def animation_height(width: int) -> int:
+    """Return an even 4:3 frame height accepted by yuv420p encoders."""
+
+    return 2 * round(width * 3 / 8)
+
+
+def find_program(*names: str) -> str | None:
+    for name in names:
+        path = shutil.which(name)
+        if path:
+            return path
+    return None
+
+
+def animate(*, output_format: str, duration: float, resolution: int) -> None:
+    """Export parts, render FreeCAD frames, and encode the animation."""
+
+    freecad = find_program("FreeCAD", "freecad")
+    ffmpeg = find_program("ffmpeg")
+    missing = [name for name, path in (("FreeCAD", freecad), ("FFmpeg", ffmpeg)) if not path]
+    if missing:
+        raise SystemExit("Animation requires " + " and ".join(missing) + " on PATH.")
+
+    run_script("export_parts.py", "--layout", "exploded")
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    fps = 30
+    frame_count = max(2, round(duration * fps))
+    height = animation_height(resolution)
+    output = OUT_DIR / f"NB3_exploded_animation_{resolution}.{output_format}"
+
+    with tempfile.TemporaryDirectory(prefix="nb3-animation-") as frames:
+        macro = Path(frames) / "animate_freecad.FCMacro"
+        shutil.copyfile(SCRIPTS_DIR / "animate_freecad.py", macro)
+        env = os.environ.copy()
+        env.update(
+            NB3_ANIMATION_MANIFEST=str(OUT_DIR / "parts" / "manifest.csv"),
+            NB3_ANIMATION_FRAMES=frames,
+            NB3_ANIMATION_WIDTH=str(resolution),
+            NB3_ANIMATION_HEIGHT=str(height),
+            NB3_ANIMATION_FRAME_COUNT=str(frame_count),
+        )
+        subprocess.run(
+            [freecad, str(macro)],
+            cwd=ROOT,
+            env=env,
+            check=True,
+        )
+
+        input_pattern = str(Path(frames) / "frame_%04d.png")
+        command = [ffmpeg, "-y", "-framerate", str(fps), "-i", input_pattern]
+        if output_format == "mp4":
+            command += ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart"]
+        else:
+            command += [
+                "-filter_complex",
+                "[0:v]split[a][b];[b]palettegen[p];[a][p]paletteuse",
+            ]
+        subprocess.run([*command, str(output)], cwd=ROOT, check=True)
+
+    print(f"Wrote {output}")
 
 
 def add_layout_argument(command: argparse.ArgumentParser) -> None:
@@ -91,6 +172,17 @@ def parser() -> argparse.ArgumentParser:
     add_layout_argument(validate)
     parts = commands.add_parser("parts", help="Export every part plus manifest.csv")
     add_layout_argument(parts)
+    animation = commands.add_parser(
+        "animate", help="Animate the assembled model into the exploded layout"
+    )
+    animation.add_argument("--format", choices=("mp4", "gif"), default="mp4")
+    animation.add_argument("--duration", type=positive_float, default=4.0)
+    animation.add_argument(
+        "--resolution",
+        type=animation_resolution,
+        default=1200,
+        help="even frame width in pixels (default: 1200; height uses 4:3)",
+    )
     commands.add_parser("clean", help="Remove reproducible generated outputs")
     return result
 
@@ -103,6 +195,12 @@ def main() -> None:
         run_script("validate.py", "--layout", args.layout)
     elif args.command == "parts":
         run_script("export_parts.py", "--layout", args.layout)
+    elif args.command == "animate":
+        animate(
+            output_format=args.format,
+            duration=args.duration,
+            resolution=args.resolution,
+        )
     elif args.command == "clean":
         clean_generated()
 

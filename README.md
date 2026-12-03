@@ -1,6 +1,6 @@
 # NB3 CAD and exploded-view renderer
 
-![NB3 exploded technical illustration](docs/NB3_assembled_1800.png)
+![NB3 exploded technical illustration](docs/NB3_exploded_animation_4000.gif)
 
 This repository contains the reproducible CadQuery assembly of NB3 and the
 renderer used to generate its exploded technical illustrations. It combines
@@ -66,17 +66,35 @@ uv run nb3 build --layout assembled # 7000-pixel assembled build
 uv run nb3 build --layout exploded --resolution 1800
 uv run nb3 build --layout assembled --resolution 1800
 uv run nb3 build --layout exploded --resolution 5000
+uv run nb3 animate                  # assembled-to-exploded MP4
+uv run nb3 animate --format gif     # assembled-to-exploded GIF
 uv run nb3 clean                    # remove reproducible files from nb3/out/
 ```
 
 `uv run nb3 --help` and `uv run nb3 <command> --help` show all options.
+
+### Animation
+
+Animation is optional and requires `FreeCAD` and `ffmpeg` on `PATH`. It uses
+the enabled groups, colors, and offsets in `nb3/layouts/exploded.toml`:
+
+```bash
+uv run nb3 animate
+uv run nb3 animate --format gif --duration 5 --resolution 1600
+```
+
+The command exports the individual parts, briefly opens FreeCAD to render a
+fixed perspective view as temporary PNG frames, then uses FFmpeg to encode
+`NB3_exploded_animation_<resolution>.mp4` or `.gif` under `nb3/out/`. The
+temporary frames are removed automatically. Animation resolutions must be even.
 
 ## Project layout
 
 ```text
 .
 ├── docs/
-│   └── NB3_assembled_1800.png  # README illustration
+│   ├── NB3_exploded_animation_4000.gif # README animation
+│   └── NB3_assembled_1800.png           # static illustration
 ├── pyproject.toml         # project metadata and direct dependencies
 ├── uv.lock                # exact resolved dependency versions
 ├── nb3_cli.py             # maintenance command used by `uv run nb3`
@@ -88,6 +106,7 @@ uv run nb3 clean                    # remove reproducible files from nb3/out/
     │   ├── render.py      # HLR renderer and final exports
     │   ├── validate.py
     │   ├── export_parts.py
+    │   ├── animate_freecad.py # FreeCAD viewport animation frames
     │   ├── geom2d.py
     │   └── kicad_io.py
     ├── layouts/
@@ -181,6 +200,18 @@ sequenceDiagram
     end
 ```
 
+The optional animation follows a separate, deliberately small pipeline:
+
+```mermaid
+flowchart LR
+    CLI[uv run nb3 animate] --> Export[export_parts.py]
+    Export --> Parts[Part STEP files and manifest.csv]
+    Parts --> FreeCAD[FreeCAD macro]
+    FreeCAD --> Frames[Temporary PNG frames]
+    Frames --> FFmpeg[FFmpeg]
+    FFmpeg --> Animation[MP4 or GIF in nb3/out/]
+```
+
 ## Where to make changes
 
 - Change reusable CAD primitives, fasteners, board-outline helpers, and KiCad
@@ -193,6 +224,8 @@ sequenceDiagram
   `nb3/layouts/assembled.toml`.
 - Change projection, default PCB surface color, line weights, alignment lines,
   or SVG composition in `nb3/scripts/render.py`.
+- Change the animation camera, framing, or FreeCAD appearance in
+  `nb3/scripts/animate_freecad.py`.
 - Keep authoritative KiCad, DXF, and photographic inputs in `nb3/src/`.
 - Keep downloaded third-party CAD models and datasheets in `nb3/models/`, one
   folder per supplier. The assembly imports the Adafruit half-size breadboard

@@ -22,11 +22,14 @@ def main(layout_path) -> None:
         fn = f'{p.name}.step'
         cq.exporters.export(cq.Workplane().add(p.shape), os.path.join(OUT, fn))
         b = p.shape.BoundingBox()
-        rows.append([p.name, p.group, p.kind, fn, *d,
+        rows.append([p.name, p.group, p.kind, fn,
+                     p.group in selected_layout.groups,
+                     selected_layout.colors.get(p.group, ''), *d,
                      round(b.xmin, 2), round(b.xmax, 2), round(b.ymin, 2), round(b.ymax, 2), round(b.zmin, 2), round(b.zmax, 2)])
     with open(os.path.join(OUT, 'manifest.csv'), 'w', newline='') as f:
         w = csv.writer(f)
-        w.writerow(['name', 'group', 'kind', 'file', 'explode_dx', 'explode_dy', 'explode_dz',
+        w.writerow(['name', 'group', 'kind', 'file', 'enabled', 'color',
+                    'explode_dx', 'explode_dy', 'explode_dz',
                     'xmin', 'xmax', 'ymin', 'ymax', 'zmin', 'zmax'])
         w.writerows(rows)
     print(len(rows), 'parts exported')
