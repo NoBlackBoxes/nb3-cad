@@ -34,6 +34,7 @@ PCB_PLANE_EPS = 0.05             # Ignore blockers no more than this far above a
 PCB_SURFACE_HEAL = 0.01          # Close hairline gaps in tessellated PCB surfaces.
 OBJECT_OUTLINE_WIDTH = 1.05      # Medium stroke for each visible object boundary.
 OBJECT_OUTLINE_TOLERANCE = 0.12  # Match HLR edges to tessellated object boundaries.
+FOREGROUND_MASK = '#ffffff'      # Opaque faces stop PCB color showing through components.
 
 def select(parts, groups):
     """Keep only parts whose assembly group is enabled by the layout."""
@@ -55,6 +56,13 @@ def whole_object_colors(parts, colors):
         for group, color in colors.items()
         if group not in board_groups
     }
+
+
+def part_color_owner(part, colored_group_owners, mask_owner):
+    """Choose the raster owner for a part without covering vector PCB fills."""
+    if part.kind == 'board':
+        return 0
+    return colored_group_owners.get(part.group, mask_owner)
 
 
 # ---------------------------------------------------------------- projection
@@ -464,15 +472,18 @@ def main(png_px, png_name):
         group: index
         for index, group in enumerate(solid_colors, start=1)
     }
+    mask_owner = len(group_owner) + 1
     color_palette = {
         group_owner[group]: color
         for group, color in solid_colors.items()
     }
+    color_palette[mask_owner] = FOREGROUND_MASK
     for p, sh, d in items:
         t = tess(sh)
         meshed_items.append((p, sh, d, t))
         tris_all += t
-        triangle_owners.extend([group_owner.get(p.group, 0)] * len(t))
+        owner = part_color_owner(p, group_owner, mask_owner)
+        triangle_owners.extend([owner] * len(t))
         object_silhouettes.append(projected_silhouette(t))
     print('tris', len(tris_all), flush=True)
     object_outlines = visible_object_outlines(edges, object_silhouettes)

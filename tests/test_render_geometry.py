@@ -17,6 +17,7 @@ from render import (  # noqa: E402
     clipped_silhouette,
     png_data_uri,
     pcb_top_surface,
+    part_color_owner,
     projected_silhouette,
     tess,
     visible_object_outlines,
@@ -38,6 +39,35 @@ class RenderGeometryTests(unittest.TestCase):
         )
 
         self.assertEqual(result, {"wheel": "#353839"})
+
+    def test_uncolored_components_mask_pcb_fills_without_masking_boards(self):
+        colored_group_owners = {"wheel": 1}
+        mask_owner = 2
+
+        self.assertEqual(
+            part_color_owner(
+                SimpleNamespace(group="nano", kind="board"),
+                colored_group_owners,
+                mask_owner,
+            ),
+            0,
+        )
+        self.assertEqual(
+            part_color_owner(
+                SimpleNamespace(group="nano", kind="comp"),
+                colored_group_owners,
+                mask_owner,
+            ),
+            mask_owner,
+        )
+        self.assertEqual(
+            part_color_owner(
+                SimpleNamespace(group="wheel", kind="comp"),
+                colored_group_owners,
+                mask_owner,
+            ),
+            colored_group_owners["wheel"],
+        )
 
     def test_clipped_silhouette_omits_geometry_behind_board_plane(self):
         triangle = ((0, 0, -1), (3, 0, 1), (0, 3, 1))
