@@ -8,7 +8,7 @@ import unittest
 SCRIPTS = Path(__file__).resolve().parents[1] / "nb3" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
-from parts import male_female_standoff, square_nut  # noqa: E402
+from parts import male_female_standoff, nut, screw, square_nut  # noqa: E402
 
 
 class PartsTests(unittest.TestCase):
@@ -28,6 +28,23 @@ class PartsTests(unittest.TestCase):
         self.assertAlmostEqual(bounds.zmin, 0.0)
         self.assertAlmostEqual(bounds.zmax, 26.0)
         self.assertTrue(post.isValid())
+
+    def test_screw_size_sets_head_dimensions(self):
+        for size, head_d, head_h in (("M2", 4.0, 1.6), ("M2.5", 5.0, 1.7), ("M3", 5.6, 2.4)):
+            with self.subTest(size=size):
+                bounds = screw((0, 0, 0), (0, 0, 1), 6.0, size=size).BoundingBox()
+
+                self.assertAlmostEqual(bounds.xlen, head_d, places=3)
+                self.assertAlmostEqual(bounds.zmin, -head_h, places=3)
+                self.assertAlmostEqual(bounds.zmax, 6.0, places=3)
+
+    def test_m2_nut_is_thinner_and_narrower_than_m2_5(self):
+        small = nut((0, 0, 0), (0, 0, 1), size="M2").BoundingBox()
+        default = nut((0, 0, 0), (0, 0, 1)).BoundingBox()
+
+        self.assertAlmostEqual(small.zlen, 1.6)
+        self.assertAlmostEqual(default.zlen, 2.0)
+        self.assertLess(small.ylen, default.ylen)
 
 
 if __name__ == "__main__":

@@ -63,9 +63,23 @@ def hex_prism(af, p, d, L, bore=None):
 
 
 # ------------------------------------------------------------------ fasteners
-def screw(head_at, d, L, dia=2.5, head_d=5.0, head_h=1.7):
-    """M2.5 pan-head Phillips screw. head_at = point on the clamped surface under the head,
+# Nominal metric fastener dimensions (mm). M2 and M3 use ISO 7045 pan-head
+# (dk, k) and ISO 4032 hex-nut (s, m) maxima. M2.5 keeps the values the model
+# already used (its nut matches ISO 4032; its 1.7 mm head is below ISO 7045's
+# 2.0 mm). The M3 standoff across-flats is the common 5.5 mm size; it has not
+# been checked against the supplier datasheet.
+FASTENER_SIZES = {
+    'M2':   dict(dia=2.0, head_d=4.0, head_h=1.6, nut_af=4.0, nut_t=1.6, standoff_af=4.0),
+    'M2.5': dict(dia=2.5, head_d=5.0, head_h=1.7, nut_af=5.0, nut_t=2.0, standoff_af=5.0),
+    'M3':   dict(dia=3.0, head_d=5.6, head_h=2.4, nut_af=5.5, nut_t=2.4, standoff_af=5.5),
+}
+
+
+def screw(head_at, d, L, size='M2.5'):
+    """Pan-head Phillips screw. head_at = point on the clamped surface under the head,
     d = direction from head towards the tip, L = shank length (under head)."""
+    dims = FASTENER_SIZES[size]
+    dia, head_d, head_h = dims['dia'], dims['head_d'], dims['head_h']
     d = V(*d).normalized()
     p = V(*head_at)
     pl = plane_at((p.x, p.y, p.z), (d.x, d.y, d.z))
@@ -85,17 +99,20 @@ def screw(head_at, d, L, dia=2.5, head_d=5.0, head_h=1.7):
     return s.val()
 
 
-def standoff(p, d, L, af=5.0, bore=2.5):
+def standoff(p, d, L, size='M2.5'):
     """Female-female hex standoff; threads are represented by a clearance bore."""
-    return hex_prism(af, p, d, L, bore)
+    dims = FASTENER_SIZES[size]
+    return hex_prism(dims['standoff_af'], p, d, L, dims['dia'])
 
 
-def male_female_standoff(p, d, L, stud=6.0, af=5.0, bore=2.5):
+def male_female_standoff(p, d, L, stud=6.0, size='M2.5'):
     """Hex standoff with a female bore at ``p`` and a male stud after its body.
 
     Threads are not modelled. The solid stud makes the mounting direction and
     assembled stack unambiguous in both the STEP and exploded illustration.
     """
+    dims = FASTENER_SIZES[size]
+    af, bore = dims['standoff_af'], dims['dia']
     axis = V(*d).normalized()
     end = V(*p) + axis * L
     body = hex_prism(af, p, d, L, bore)
@@ -103,12 +120,14 @@ def male_female_standoff(p, d, L, stud=6.0, af=5.0, bore=2.5):
     return fuse(body, male)
 
 
-def nut(p, d, t=2.0, af=5.0, bore=2.5):
-    return hex_prism(af, p, d, t, bore)
+def nut(p, d, size='M2.5'):
+    dims = FASTENER_SIZES[size]
+    return hex_prism(dims['nut_af'], p, d, dims['nut_t'], dims['dia'])
 
 
-def square_nut(p, d, t=2.0, side=5.5, bore=2.5):
-    """Square M2.5 captive nut, sized for a 6.0 x 2.5 mm acrylic pocket."""
+def square_nut(p, d, t=2.0, side=5.5, size='M2.5'):
+    """Square captive nut, sized for a 6.0 x 2.5 mm acrylic pocket."""
+    bore = FASTENER_SIZES[size]['dia']
     pl = plane_at(p, d)
     return (cq.Workplane(pl)
             .rect(side, side)

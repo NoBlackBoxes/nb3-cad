@@ -39,7 +39,7 @@ PI_HOLES_K = [(100, 45), (149, 45), (100, 103), (149, 103)]        # body-board 
 PWR_HOLES_K = [(91, 56.5), (135.5, 56.5), (91, 96), (135.5, 96)]  # power-board holes (44.5 x 39.5)
 CHG_HOLES_K = [(100, 103), (149, 103), (100, 219.5), (149, 219.5)]  # charger (under the body)
 
-SO7, SO20 = 7.0, 20.0                    # standoff lengths given by the user
+SO7, SO15, SO20 = 7.0, 15.0, 20.0        # standoff lengths given by the user
 Z_PWR_BOARD = Z_BODY_TOP + SO7           # 8.6
 Z_PI = Z_BODY_TOP + SO20                 # 21.6  (underside of the Pi PCB, as measured in the photos)
 PI_T = 1.4
@@ -106,10 +106,16 @@ def build_charger():
         add(f'charger_{ref}', shp, 'charger', 'comp')
     for i, (kx, ky) in enumerate(CHG_HOLES_K):
         X, Y = W(kx, ky)
-        add(f'chg_standoff20_{i}', standoff((X, Y, -SO20), (0, 0, 1), SO20), 'chg_standoff', 'standoff')
-        if ky < 150:   # rear Pi holes: one long screw from under the charger up into the Pi's lower standoff
-            add(f'chg_screw_{i}', screw((X, Y, z0), (0, 0, 1), 30.0), 'chg_screw', 'screw')
+        if (kx, ky) in PI_HOLES_K:
+            # Rear Pi holes: the male stud passes up through the body into the
+            # Pi's lower standoff (replacing pi_screw_bot_rear). Length 20 mm is
+            # provisional until checked on the physical robot.
+            add(f'chg_standoff20_{i}', male_female_standoff(
+                (X, Y, -SO20), (0, 0, 1), SO20
+            ), 'chg_standoff', 'standoff')
+            add(f'chg_screw_{i}', screw((X, Y, z0), (0, 0, 1), 6.0), 'chg_screw', 'screw')
         else:
+            add(f'chg_standoff20_{i}', standoff((X, Y, -SO20), (0, 0, 1), SO20), 'chg_standoff', 'standoff')
             add(f'chg_screw_{i}', screw((X, Y, z0), (0, 0, 1), 6.0), 'chg_screw', 'screw')
             add(f'chg_screw_top_{i}', screw((X, Y, Z_BODY_TOP), (0, 0, -1), 6.0), 'chg_screw_top', 'screw')
 
@@ -165,9 +171,13 @@ def build_pi():
         add(f'cortex_screw_{i}', screw(
             (X, Y, Z_CORTEX + ACRYLIC_T), (0, 0, -1), 6.0
         ), 'cortex_screw', 'screw')
+        # The rear holes are shared with the charger. When the charger is fitted,
+        # its male-female standoffs take the place of these two screws, so they
+        # have their own group that a layout can omit.
+        rear = (kx, ky) in CHG_HOLES_K
         add(f'pi_screw_bot_{i}', screw(
             (X, Y, 0.0), (0, 0, 1), 6.0
-        ), 'pi_screw_bot', 'screw')
+        ), 'pi_screw_bot_rear' if rear else 'pi_screw_bot', 'screw')
 
 
 # ================================================================== CORTEX PLATE, CAMERA, CORAL
@@ -202,13 +212,13 @@ def build_cortex():
     barrel = cyl(4.2, (0, yf + 9.0, zc0 + 18.5), (0, 1, 0), 2.5)
     add('camera_lens', fuse(lens, barrel), 'camera', 'comp')
     for i, (u, v) in enumerate([(4.5, 32.5), (25.5, 32.5), (4.5, 20.0), (25.5, 20.0)]):
-        add(f'camera_screw_{i}', screw((u - 15, yf + 1.0, zc0 + v), (0, -1, 0), 7.0), 'camera_screw', 'screw')
-        add(f'camera_nut_{i}', nut((u - 15, yf - ACRYLIC_T - 0.0, zc0 + v), (0, -1, 0)), 'camera_nut', 'nut')
+        add(f'camera_screw_{i}', screw((u - 15, yf + 1.0, zc0 + v), (0, -1, 0), 7.0, size='M2'), 'camera_screw', 'screw')
+        add(f'camera_nut_{i}', nut((u - 15, yf - ACRYLIC_T - 0.0, zc0 + v), (0, -1, 0), size='M2'), 'camera_nut', 'nut')
     # Centre screw + square nut captured by the 6.0 x 2.5 mm cross-slot in the
     # camera plate. The nut lies horizontally and the screw enters from below.
-    add('camera_clamp_screw', screw((0, 83.25, Z_CORTEX), (0, 0, 1), 10.0), 'camera_clamp', 'screw')
+    add('camera_clamp_screw', screw((0, 83.25, Z_CORTEX), (0, 0, 1), 10.0, size='M3'), 'camera_clamp', 'screw')
     add('camera_clamp_nut', square_nut(
-        (0, 83.25, Z_CORTEX + ACRYLIC_T + 5.2), (0, 0, 1)
+        (0, 83.25, Z_CORTEX + ACRYLIC_T + 5.2), (0, 0, 1), size='M3'
     ), 'camera_clamp_nut', 'nut')
 
     # ---- Coral USB Accelerator 65 x 30 x 8 mm, four corner holes at 23 x 58
@@ -235,7 +245,7 @@ def build_cortex():
 
 # ================================================================== FRONT: speaker bracket, frame, speaker, mouth
 def build_front():
-    Z_B = Z_BODY_TOP + SO7                       # speaker bracket sits on two 7 mm standoffs
+    Z_B = Z_BODY_TOP                             # speaker bracket sits directly on the body PCB
     Yh = CY0 - 29.0                              # y of the two body holes (94.5,29),(154.5,29)
     segs, circ = g2.dxf_segments(os.path.join(SRC, 'NB3_speaker_mount.dxf'))
     outer, inner = g2.split_outer_inner(g2.chain_segments(segs))
@@ -245,17 +255,15 @@ def build_front():
     y_front = Yh + 16.7
     for i, kx in enumerate((94.5, 154.5)):
         X = kx - CX
-        add(f'spk_standoff7_{i}', standoff((X, Yh, Z_BODY_TOP), (0, 0, 1), SO7), 'spk_standoff', 'standoff')
-        add(f'spk_screw_bot_{i}', screw(
-            (X, Yh, 0.0), (0, 0, 1), 6.0
-        ), 'spk_screw_bot', 'screw')
+        # Screw from above through bracket and body PCB, nut underneath the body.
         add(f'spk_screw_{i}', screw(
             (X, Yh, Z_B + ACRYLIC_T), (0, 0, -1), 6.0
         ), 'spk_screw', 'screw')
+        add(f'spk_nut_bot_{i}', nut((X, Yh, 0.0), (0, 0, -1)), 'spk_nut_bot', 'nut')
 
-    # speaker frame: vertical plate, 20 mm male-female standoffs
+    # speaker frame: vertical plate, 15 mm M3 male-female standoffs
     z_ax = Z_B + ACRYLIC_T / 2
-    y_back = y_front + SO20
+    y_back = y_front + SO15
     segs, circ = g2.dxf_segments(os.path.join(SRC, 'NB3_speaker_frame.dxf'))
     outer, inner = g2.split_outer_inner(g2.chain_segments(segs))
     Tf = lambda p: (p[1], p[0] - 16.0)
@@ -266,27 +274,32 @@ def build_front():
         # Female end faces the frame. The male end points into the bracket's
         # T-slot and is retained by a captive square nut.
         add(f'spk_hexstand_{i}', male_female_standoff(
-            (sx, y_back, z_ax), (0, -1, 0), SO20
+            (sx, y_back, z_ax), (0, -1, 0), SO15, size='M3'
         ), 'spk_hexstand', 'standoff')
         add(f'spk_hexscrew_{i}', screw(
-            (sx, y_back + ACRYLIC_T, z_ax), (0, -1, 0), 6.0
+            (sx, y_back + ACRYLIC_T, z_ax), (0, -1, 0), 6.0, size='M3'
         ), 'spk_hexscrew', 'screw')
         add(f'spk_square_nut_{i}', square_nut(
-            (sx, y_front - 5.0, z_ax), (0, 1, 0)
+            (sx, y_front - 5.0, z_ax), (0, 1, 0), size='M3'
         ), 'spk_square_nut', 'nut')
-    # speaker (29 x 32 body through the window, flange + ears on the front face)
+    # speaker (29 x 32 body through the window, flange + mounting tabs on the front face)
     yfront = y_back + ACRYLIC_T
     sp = box(-14.5, 14.5, yfront - 15.0, yfront, z_ax - 16.0, z_ax + 16.0)
     flange = box(-14.5, 14.5, yfront, yfront + 1.5, z_ax - 16.0, z_ax + 16.0)
-    ears = [cyl(4.0, (sx, yfront, z_ax), (0, 1, 0), 1.5) for sx in (-18.25, 18.25)]
+    mount_tabs = [cyl(4.0, (sx, yfront, z_ax), (0, 1, 0), 1.5) for sx in (-18.25, 18.25)]
     bridge = box(-18.25, 18.25, yfront, yfront + 1.5, z_ax - 4.0, z_ax + 4.0)
     cone = cq.Workplane('XY').add(cq.Solid.makeSphere(16, V(0, yfront + 1.5 - 13.0, z_ax), V(0, 1, 0), -90, 90, 360)) \
         .intersect(cq.Workplane('XY').add(cyl(11.5, (0, yfront + 1.5, z_ax), (0, 1, 0), 4))).val()
     dot = cyl(2.6, (0, yfront + 3.6, z_ax), (0, 1, 0), 0.4)
-    add('speaker', fuse(sp, flange, bridge, *ears, cone, dot), 'speaker', 'comp')
+    # M2 mounting holes through the mounting tabs, matching the frame's 2.1 mm
+    # holes at x = +/-18.25 (NB3_speaker_frame.dxf).
+    mount_holes = [cyl(1.05, (sx, yfront - 0.1, z_ax), (0, 1, 0), 1.7) for sx in (-18.25, 18.25)]
+    speaker = cut(fuse(sp, flange, bridge, *mount_tabs, cone, dot), *mount_holes)
+    add('speaker', speaker, 'speaker', 'comp')
     for i, sx in enumerate((-18.25, 18.25)):
-        add(f'spk_ear_screw_{i}', screw((sx, yfront + 1.5, z_ax), (0, -1, 0), 8.0), 'spk_ear_screw', 'screw')
-        add(f'spk_ear_nut_{i}', nut((sx, y_back - 2.0, z_ax), (0, 1, 0)), 'spk_ear_nut', 'nut')
+        add(f'spk_mount_screw_{i}', screw((sx, yfront + 1.5, z_ax), (0, -1, 0), 8.0, size='M2'), 'spk_mount_screw', 'screw')
+        mount_nut_t = P.FASTENER_SIZES['M2']['nut_t']           # nut seated against the frame's back face
+        add(f'spk_mount_nut_{i}', nut((sx, y_back - mount_nut_t, z_ax), (0, 1, 0), size='M2'), 'spk_mount_nut', 'nut')
 
     # ---- mouth board, plugged into J9 (2x07 SMD socket at (124.5,31)), flipped (components underneath)
     b = load_board('mouth')

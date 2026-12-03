@@ -24,16 +24,19 @@ body = [0, 0, 0]                  # main PCB: the reference everything else is m
 
 # ===================== UNDERSIDE: BATTERY-HOLDER BOARD (charger) =====================
 # Big 65 x 150 mm board with the AA holders, hanging below the body. Omitted in this layout.
+# If you enable the charger, comment out pi_screw_bot_rear: the charger's rear standoffs
+# take the place of those two screws.
 
 # charger       = [0, 0, -52]     # the board, straight down
-# chg_standoff  = [0, 0, -28, "#666699"] # four 20 mm standoffs between charger and body, straight down
-# chg_screw     = [0, 0, -80]     # screws entering from underneath the charger, straight down
+# chg_standoff  = [0, 0, -28, "#666699"] # four 20 mm standoffs (rear two male-female, studs up into the Pi standoffs), straight down
+# chg_screw     = [0, 0, -80]     # short screws entering from underneath the charger, straight down
 # chg_screw_top = [0, 0, 14]      # short screws on top of the body (front holes only), up
 
 
 # =================== SCREWS ENTERING FROM UNDER THE BODY ===================
 
-pi_screw_bot  = [0, 0, -28]       # hold the four lower Pi standoffs, straight down
+pi_screw_bot  = [0, 0, -28]       # hold the two front lower Pi standoffs, straight down
+pi_screw_bot_rear = [0, 0, -28]   # the two rear ones; omit when the charger is enabled
 pwr_screw_bot = [0, 0, -28]       # hold the power-board standoffs, straight down
 
 
@@ -72,17 +75,16 @@ camera_nut       = [0, -22, 128]  # nuts behind the camera plate: up AND 22 mm t
 
 # ============================ SPEAKER (front) ============================
 
-spk_screw_bot = [0, 0, -28]       # short screws into the standoffs from under the body
-spk_standoff  = [0, 0, 14, "#666699"] # 7 mm standoffs under the speaker bracket, up
+spk_nut_bot   = [0, 0, -20]       # nuts under the body, straight down
 spk_bracket   = [0, 0, 34]        # acrylic speaker bracket, up
-spk_screw     = [0, 0, 60]        # screws from above through the bracket, up
+spk_screw     = [0, 0, 45]        # screws from above through the bracket and body, up
 spk_hexstand  = [0, 14, 34, "#666699"] # hex standoffs pointing forward: up, 14 mm forward
 spk_frame     = [0, 34, 34]       # vertical speaker frame: up, 34 mm forward
-speaker       = [0, 62, 34]       # the speaker: up, 62 mm forward (furthest out)
+speaker       = [0, 62, 34, "#696969"]       # the speaker: up, 62 mm forward (furthest out)
 spk_hexscrew  = [0, 48, 34]       # short screws through the frame into the female ends
 spk_square_nut = [0, 6, 34]      # captive square nuts in the bracket T-slots
-spk_ear_screw = [0, 78, 34]       # speaker ear screws, in front of the speaker
-spk_ear_nut   = [0, 14, 34]       # speaker ear nuts, behind the frame
+spk_mount_screw = [0, 78, 34]     # speaker mounting screws, in front of the speaker
+spk_mount_nut   = [0, 14, 34]     # speaker mounting nuts, behind the frame
 
 
 # =================== SMALL BOARDS PLUGGED INTO THE BODY ===================
@@ -123,9 +125,10 @@ wheel_R            = [45, 0, -14, "#353839"] # wheel slides out on the axle line
 wheel_screw_R      = [60, 0, -14] # wheel screw farther out on the same axle line
 
 
-# ============ DRIVE, -X SIDE (omitted: the robot is symmetric) ============
-# Same rules, mirrored: dx is NEGATIVE for the wheel. If you enable these, use the same dz as the
-# +X side so both wheels stay on one axle line.
+# ============ DRIVE, -X SIDE (shown, but left in its assembled position) ============
+# All offsets are [0, 0, 0], so this side is drawn unexploded. To explode it, use the +X rules
+# mirrored: dx is NEGATIVE for the wheel, and use the same dz as the +X side so both wheels
+# stay on one axle line.
 
 servo_L            = [0, 0, 0, "#8c92ac"]
 servo_standoff_L   = [0, 0, 0, "#666699"]

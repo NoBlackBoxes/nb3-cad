@@ -16,16 +16,19 @@ body = [0, 0, 0]                  # main PCB: the reference everything else is m
 
 # ===================== UNDERSIDE: BATTERY-HOLDER BOARD (charger) =====================
 # Big 65 x 150 mm board with the AA holders, hanging below the body. Omitted in this layout.
+# If you enable the charger, comment out pi_screw_bot_rear: the charger's rear standoffs
+# take the place of those two screws.
 
 # charger       = [0, 0, 0]     # battery-holder board
-# chg_standoff  = [0, 0, 0, "#666699"] # four 20 mm standoffs
-# chg_screw     = [0, 0, 0]     # screws underneath the charger
+# chg_standoff  = [0, 0, 0, "#666699"] # four 20 mm standoffs (rear two male-female)
+# chg_screw     = [0, 0, 0]     # short screws underneath the charger
 # chg_screw_top = [0, 0, 0]     # short screws on top of the body
 
 
 # =================== SCREWS ENTERING FROM UNDER THE BODY ===================
 
-pi_screw_bot  = [0, 0, 0]       # hold the four lower Pi standoffs
+pi_screw_bot  = [0, 0, 0]       # hold the two front lower Pi standoffs
+pi_screw_bot_rear = [0, 0, 0]   # the two rear ones; omit when the charger is enabled
 pwr_screw_bot = [0, 0, 0]       # hold the power-board standoffs
 
 
@@ -64,17 +67,16 @@ camera_nut       = [0, 0, 0]    # nuts behind the camera plate
 
 # ============================ SPEAKER (front) ============================
 
-spk_screw_bot = [0, 0, 0]       # short screws into the standoffs from under the body
-spk_standoff  = [0, 0, 0, "#666699"] # 7 mm standoffs under the speaker bracket
+spk_nut_bot   = [0, 0, 0]       # nuts under the body
 spk_bracket   = [0, 0, 0]       # acrylic speaker bracket
-spk_screw     = [0, 0, 0]       # screws through the bracket
+spk_screw     = [0, 0, 0]       # screws through the bracket and body
 spk_hexstand  = [0, 0, 0, "#666699"] # horizontal hex standoffs
 spk_frame     = [0, 0, 0]       # vertical speaker frame
-speaker       = [0, 0, 0]       # speaker
+speaker       = [0, 0, 0, "#696969"]       # speaker
 spk_hexscrew  = [0, 0, 0]       # short screws through the frame into the female ends
 spk_square_nut = [0, 0, 0]      # captive square nuts in the bracket T-slots
-spk_ear_screw = [0, 0, 0]       # speaker ear screws
-spk_ear_nut   = [0, 0, 0]       # speaker ear nuts
+spk_mount_screw = [0, 0, 0]     # speaker mounting screws
+spk_mount_nut   = [0, 0, 0]     # speaker mounting nuts
 
 
 # =================== SMALL BOARDS PLUGGED INTO THE BODY ===================
