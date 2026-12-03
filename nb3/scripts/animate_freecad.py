@@ -17,8 +17,8 @@ import Part
 # Lighting. HEADLIGHT is FreeCAD's camera light in percent (FreeCAD default 100;
 # values above 100 brighten, below darken). EMISSIVE adds a shading-independent
 # glow as a fraction of each part's own color (0 = off, 0.5 = strong lift).
-HEADLIGHT = 120
-EMISSIVE = 0.15
+HEADLIGHT = 110
+EMISSIVE = 0.1
 VIEW_PARAMS = "User parameter:BaseApp/Preferences/View"
 
 
