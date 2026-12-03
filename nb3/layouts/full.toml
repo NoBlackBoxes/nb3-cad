@@ -94,8 +94,8 @@ ear_R = [0, 0, 25, "#ffd6a5"]
 
 # ===================== BREADBOARDS AND ARDUINO NANO =====================
 
-halfboard     = [0, 0, 14]        # half-size breadboard, up
-nano          = [0, 0, 44, "#2e8b57"]        # Arduino Nano, up (above the breadboard)
+halfboard     = [0, 0, 5]        # half-size breadboard, up
+nano          = [0, 0, 15, "#2e8b57"]        # Arduino Nano, up (above the breadboard)
 mini_mid_L    = [0, 0, 14]        # four mini breadboards, up
 mini_mid_R    = [0, 0, 14]
 mini_spinal_L = [0, 0, 14]

@@ -338,6 +338,43 @@ def mini_breadboard():
     return cut(base, *cuts)
 
 
+def detailed_halfsize_breadboard(bb):
+    """Cut the standard 400 socket pockets into the simplified Adafruit STEP.
+
+    The imported shell already contains the centre and power-rail channels.
+    Its four top strips carry 30 x 10 terminal sockets and 4 x 25 rail
+    sockets, all on the standard 2.54 mm pitch.
+    """
+    pitch = 2.54
+    pocket_size = 0.9
+    pocket_depth = 1.2
+    bounds = bb.BoundingBox()
+    x_mid = (bounds.xmin + bounds.xmax) / 2
+    z_top = bounds.zmax
+    terminal_strip_mids = (17.875, 37.125)
+    rail_strip_mids = (3.875, 51.125)
+    pockets = []
+
+    def pocket(x, y):
+        half = pocket_size / 2
+        pockets.append(box(x - half, x + half, y - half, y + half,
+                           z_top - pocket_depth, z_top + 0.1))
+
+    for row in range(30):
+        x = x_mid + (row - 14.5) * pitch
+        for strip_mid in terminal_strip_mids:
+            for column in range(5):
+                pocket(x, strip_mid + (column - 2) * pitch)
+
+    for row in range(25):
+        x = x_mid + (row - 12) * pitch
+        for strip_mid in rail_strip_mids:
+            for rail in (-0.5, 0.5):
+                pocket(x, strip_mid + rail * pitch)
+
+    return bb.cut(cq.Compound.makeCompound(pockets))
+
+
 def build_breadboards_nano():
     # four mini breadboards (adhesive on the body)
     for name, (kx, ky) in {'mid_L': (64.5, 113.0), 'mid_R': (184.5, 113.0),
@@ -346,7 +383,7 @@ def build_breadboards_nano():
         add(f'mini_breadboard_{name}', mini_breadboard().translate(V(X, Y, Z_BODY_TOP)), f'mini_{name}', 'comp')
     # half-size breadboard: Adafruit STEP (downloaded), long axis turned to run front-to-back
     step = os.path.join(MODELS, 'adafruit', 'halfsize_breadboard.step')
-    bb = cq.importers.importStep(step).val()
+    bb = detailed_halfsize_breadboard(cq.importers.importStep(step).val())
     bb = bb.translate(V(-42.5, -27.5, 0)).rotate(V(0, 0, 0), V(0, 0, 1), 90)       # centre it, long axis -> Y
     Xh, Yh = W(124.5, 179.5)
     bb = bb.translate(V(Xh, Yh, Z_BODY_TOP))

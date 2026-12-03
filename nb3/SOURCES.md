@@ -7,7 +7,8 @@
 ## Downloaded models
 Models sourced from [Adafruit CAD Parts](https://github.com/adafruit/Adafruit_CAD_Parts). Check the upstream repository for updates.
 
-- "64 Halfsize Breadboard" STEP, used as-is for the centre breadboard.
+- "64 Halfsize Breadboard" STEP, used for the centre breadboard exterior. The
+  standard 400 socket pockets are added procedurally in `scripts/assemble.py`.
 
 ## Reconstructed in CadQuery
 Raspberry Pi 4 (published 85x56 outline, 58x49 hole pattern, connector positions), Coral USB Accelerator (65x30x8),
