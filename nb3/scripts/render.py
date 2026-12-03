@@ -388,10 +388,45 @@ class ZBuf:
 
 
 # ---------------------------------------------------------------- dashed alignment lines
+def drive_axle_segments(items):
+    """Connect each exploded servo spline, wheel and wheel screw on their X-axis."""
+    by_name = {part.name: shape for part, shape, _ in items}
+    segments = []
+    for side in ('L', 'R'):
+        names = (
+            f'servo_FT90R_{side}',
+            f'wheel_{side}',
+            f'wheel_screw_{side}',
+        )
+        if not all(name in by_name for name in names):
+            continue
+        shapes = [by_name[name] for name in names]
+        wheel_bounds = by_name[f'wheel_{side}'].BoundingBox()
+        y = (wheel_bounds.ymin + wheel_bounds.ymax) / 2
+        z = (wheel_bounds.zmin + wheel_bounds.zmax) / 2
+        shapes.sort(key=lambda shape: (
+            shape.BoundingBox().xmin + shape.BoundingBox().xmax
+        ) / 2)
+        for left, right in zip(shapes, shapes[1:]):
+            left_bounds = left.BoundingBox()
+            right_bounds = right.BoundingBox()
+            if right_bounds.xmin - left_bounds.xmax > 3.0:
+                segments.append((
+                    np.array((left_bounds.xmax, y, z)),
+                    np.array((right_bounds.xmin, y, z)),
+                ))
+    return segments
+
+
 def alignment_stacks(items):
     """Return list of (p_start, p_end) 3-D dashed segments in exploded space."""
     segs = []
-    fast = [(p, sh, d) for p, sh, d in items if p.kind in ('screw', 'standoff', 'nut')]
+    fast = [
+        (p, sh, d)
+        for p, sh, d in items
+        if p.kind in ('screw', 'standoff', 'nut')
+        and not p.name.startswith('wheel_screw_')
+    ]
     # axis of each fastener from its bounding box (longest dimension)
     lines = {}
     for p, sh, d in fast:
@@ -421,7 +456,7 @@ def alignment_stacks(items):
                 pb_t = np.delete(pb, ax); pa_t = np.delete(pa, ax)
                 pb[[i for i in range(3) if i != ax]] = pa_t if np.linalg.norm(pb_t - pa_t) < 6 else pb_t
                 segs.append((pa, pb))
-    return segs
+    return segs + drive_axle_segments(items)
 
 
 def dash(p0, p1, on=2.4, off=1.6):

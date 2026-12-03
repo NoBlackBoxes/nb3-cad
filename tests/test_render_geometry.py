@@ -14,6 +14,7 @@ sys.path.insert(0, str(SCRIPTS))
 
 from render import (  # noqa: E402
     ZBuf,
+    alignment_stacks,
     clipped_silhouette,
     png_data_uri,
     pcb_top_surface,
@@ -147,6 +148,29 @@ class RenderGeometryTests(unittest.TestCase):
         self.assertGreater(len(opaque), 0)
         self.assertTrue((opaque[:, :3] == (0x12, 0x34, 0x56)).all())
         self.assertTrue(png_data_uri(image).startswith("data:image/png;base64,"))
+
+    def test_drive_alignment_connects_servo_wheel_and_screw_on_axle(self):
+        def part(name, kind, x0, x1):
+            shape = cq.Solid.makeBox(
+                x1 - x0, 4, 4, cq.Vector(x0, 8, 18)
+            )
+            return SimpleNamespace(name=name, kind=kind), shape, (0, 0, 0)
+
+        items = [
+            part("servo_FT90R_R", "comp", 0, 10),
+            part("wheel_R", "comp", 20, 25),
+            part("wheel_screw_R", "screw", 30, 35),
+        ]
+
+        segments = alignment_stacks(items)
+
+        self.assertEqual(
+            [(tuple(start), tuple(end)) for start, end in segments],
+            [
+                ((10, 10, 20), (20, 10, 20)),
+                ((25, 10, 20), (30, 10, 20)),
+            ],
+        )
 
 
 if __name__ == "__main__":
