@@ -1,5 +1,7 @@
 # NB3 CAD and exploded-view renderer
 
+![NB3 exploded technical illustration](docs/NB3_assembled_1800.png)
+
 This repository contains the reproducible CadQuery assembly of NB3 and the
 renderer used to generate its exploded technical illustrations. It combines
 the original KiCad boards and DXF plates with maintained component geometry to
@@ -17,7 +19,6 @@ Three Python packages do most of the specialist geometry work:
   It combines and clips projected polygons to determine visible surfaces,
   fills, and outlines in the final SVG; it does not create the 3D CAD model.
 
-![NB3 exploded technical illustration](docs/nb3-exploded.png)
 
 Source CAD and reference images live under [`nb3/`](nb3/), separate from scripts
 and generated outputs. Python dependencies and their exact resolved versions
