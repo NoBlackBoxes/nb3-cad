@@ -54,8 +54,9 @@ def main() -> None:
             obj.ViewObject.ShapeColor = rgb("#e6e6e6")
         else:
             obj.ViewObject.ShapeColor = (1.0, 1.0, 1.0)
+        # Lift FreeCAD's dark viewport shading while preserving each part's color.
         obj.ViewObject.ShapeMaterial.EmissiveColor = tuple(
-            channel * 0.15 for channel in obj.ViewObject.ShapeColor
+            channel * 0.50 for channel in obj.ViewObject.ShapeColor
         )
         obj.ViewObject.LineColor = (0.08, 0.08, 0.08)
         obj.ViewObject.LineWidth = 1.0

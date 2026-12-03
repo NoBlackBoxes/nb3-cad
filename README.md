@@ -125,7 +125,6 @@ The main rendering path starts at the `nb3` project command registered in
 
 ```mermaid
 sequenceDiagram
-    actor Developer
     participant uv
     participant CLI as nb3_cli.py
     participant Render as render.py
@@ -135,8 +134,7 @@ sequenceDiagram
     participant Layout as layouts/exploded.toml or assembled.toml
     participant Output as nb3/out/
 
-    Developer->>uv: uv run nb3 build [--resolution N]
-    uv->>CLI: nb3_cli.main()
+    uv->>CLI: uv run nb3 build [--resolution N]
     Note over uv,CLI: Registered in pyproject.toml
 
     CLI->>Render: Run with selected resolution and layout
@@ -163,14 +161,12 @@ sequenceDiagram
     Render->>Output: NB3_layout_N.png at requested resolution
 
     Render-->>CLI: Complete
-    CLI-->>Developer: Command finished
 ```
 
 The maintenance commands reuse the same assembly and layout code:
 
 ```mermaid
 sequenceDiagram
-    actor Developer
     participant uv
     participant CLI as nb3_cli.py
     participant Validate as validate.py
@@ -179,15 +175,14 @@ sequenceDiagram
     participant Layout as layouts/exploded.toml or assembled.toml
     participant Output as nb3/out/
 
-    Developer->>uv: uv run nb3 validate/parts/clean
-    uv->>CLI: nb3_cli.main()
+    uv->>CLI: uv run nb3 validate/parts/clean
 
     alt validate
         CLI->>Validate: Run validation
         Validate->>Assembly: build_all()
         Assembly-->>Validate: All Part objects
         Validate->>Layout: Load and validate layout
-        Validate-->>Developer: Solid, kind and group report
+        Validate-->>CLI: Solid, kind and group report
     else parts
         CLI->>Export: Run part export
         Export->>Assembly: build_all()
@@ -196,7 +191,7 @@ sequenceDiagram
         Export->>Output: Part STEP files and manifest.csv
     else clean
         CLI->>Output: Remove reproducible generated files
-        Output-->>Developer: Cleanup complete
+        Output-->>CLI: Cleanup complete
     end
 ```
 
