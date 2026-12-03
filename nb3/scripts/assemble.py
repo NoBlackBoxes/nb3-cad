@@ -253,9 +253,9 @@ def build_front():
             (X, Yh, Z_B + ACRYLIC_T), (0, 0, -1), 6.0
         ), 'spk_screw', 'screw')
 
-    # speaker frame: vertical plate, 7 mm hex standoffs from the bracket's T-slots
+    # speaker frame: vertical plate, 20 mm male-female standoffs
     z_ax = Z_B + ACRYLIC_T / 2
-    y_back = y_front + SO7
+    y_back = y_front + SO20
     segs, circ = g2.dxf_segments(os.path.join(SRC, 'NB3_speaker_frame.dxf'))
     outer, inner = g2.split_outer_inner(g2.chain_segments(segs))
     Tf = lambda p: (p[1], p[0] - 16.0)
@@ -266,7 +266,7 @@ def build_front():
         # Female end faces the frame. The male end points into the bracket's
         # T-slot and is retained by a captive square nut.
         add(f'spk_hexstand_{i}', male_female_standoff(
-            (sx, y_back, z_ax), (0, -1, 0), SO7
+            (sx, y_back, z_ax), (0, -1, 0), SO20
         ), 'spk_hexstand', 'standoff')
         add(f'spk_hexscrew_{i}', screw(
             (sx, y_back + ACRYLIC_T, z_ax), (0, -1, 0), 6.0
@@ -373,7 +373,8 @@ def build_breadboards_nano():
 
 
 # ================================================================== UNDERSIDE: ball caster, servos, wheels
-Z_SERVO_C = -6.05                      # servo (12.1 mm thick, hung directly under the board) centre line
+SERVO_T = 12.1
+Z_SERVO_C = -SERVO_T / 2               # servo hung directly under the board
 GROUND_Z = Z_SERVO_C - 30.0            # wheel radius 30
 
 
@@ -407,9 +408,11 @@ def build_underside():
         Yc = CY0 - 200.0
         Xface = s * 100.0                          # servo output face (flush with the board edge)
         x_in = Xface - s * 22.5
-        servo = box(min(Xface, x_in), max(Xface, x_in), Yc - 11.45, Yc + 11.45, Z_SERVO_C - 6.05, Z_SERVO_C + 6.05)
+        servo = box(min(Xface, x_in), max(Xface, x_in), Yc - 11.45, Yc + 11.45,
+                    Z_SERVO_C - SERVO_T / 2, Z_SERVO_C + SERVO_T / 2)
         xe0, xe1 = Xface - s * 4.5, Xface - s * 7.0
-        ears = box(min(xe0, xe1), max(xe0, xe1), Yc - 16.25, Yc + 16.25, Z_SERVO_C - 6.05, Z_SERVO_C + 6.05)
+        ears = box(min(xe0, xe1), max(xe0, xe1), Yc - 16.25, Yc + 16.25,
+                   Z_SERVO_C - SERVO_T / 2, Z_SERVO_C + SERVO_T / 2)
         ysh = Yc + 5.95
         boss = cyl(5.9, (Xface, ysh, Z_SERVO_C), (s, 0, 0), 2.0)
         spl = cyl(2.4, (Xface + s * 2.0, ysh, Z_SERVO_C), (s, 0, 0), 3.5)
@@ -418,12 +421,21 @@ def build_underside():
         segs, circ = g2.dxf_segments(os.path.join(SRC, 'NB3_servo_mount.dxf'))
         outer, inner = g2.split_outer_inner(g2.chain_segments(segs))
         Tst = lambda p: (s * 90.0 - s * p[1], Yc + p[0])
-        strap = g2.extrude_plate(outer, inner, circ, ACRYLIC_T, Tst, z0=Z_SERVO_C - 6.05 - ACRYLIC_T)
+        strap_z = -SERVO_T - ACRYLIC_T
+        strap = g2.extrude_plate(outer, inner, circ, ACRYLIC_T, Tst, z0=strap_z)
         add(f'servo_strap_{side}', strap, f'servo_strap_{side}', 'acrylic')
         for k, dy in enumerate((-14.0, 14.0)):
             Y = Yc + dy
-            add(f'strap_screw_{side}{k}', screw((s * 90.0, Y, Z_SERVO_C - 6.05 - ACRYLIC_T), (0, 0, 1), 20.0), f'strap_screw_{side}', 'screw')
-            add(f'strap_nut_{side}{k}', nut((s * 90.0, Y, Z_BODY_TOP), (0, 0, 1)), f'strap_nut_{side}', 'nut')
+            X = s * 90.0
+            add(f'servo_standoff_{side}{k}', standoff(
+                (X, Y, -SERVO_T), (0, 0, 1), SERVO_T
+            ), f'servo_standoff_{side}', 'standoff')
+            add(f'strap_screw_{side}{k}', screw(
+                (X, Y, strap_z), (0, 0, 1), 6.0
+            ), f'strap_screw_{side}', 'screw')
+            add(f'strap_screw_top_{side}{k}', screw(
+                (X, Y, Z_BODY_TOP), (0, 0, -1), 6.0
+            ), f'strap_screw_top_{side}', 'screw')
         # wheel: Pololu 60 x 8 mm for FS90R/FT90R (silicone tyre, 5 spokes)
         xw_in = Xface + s * 2.5
         add(f'wheel_{side}', build_wheel(xw_in, ysh, Z_SERVO_C, s), f'wheel_{side}', 'comp')

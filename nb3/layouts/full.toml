@@ -111,24 +111,26 @@ caster_ball   = [0, 0, -52]       # the ball, down (lowest)
 
 
 # ============ DRIVE, +X SIDE (robot's right = left side of the page) ============
-# Rule: servo, strap and strap screws go STRAIGHT DOWN (dx = dy = 0) so they stay under their slot.
+# Rule: servo, standoffs, strap and lower screws go STRAIGHT DOWN (dx = dy = 0).
 #       The wheel only slides OUT along X (dx) and keeps the servo's dz, so it stays on the axle line.
 
-servo_R       = [0, 0, -14, "#8c92ac"]       # servo, straight down
-servo_strap_R = [0, 0, -34]       # acrylic strap under the servo, straight down
-strap_screw_R = [0, 0, -54]       # strap screws from below, straight down
-strap_nut_R   = [0, 0, 14]        # nuts on top of the body, up
-wheel_R       = [45, 0, -14, "#353839"]      # wheel slides 70 mm out to the robot's right (left/down on page)
-wheel_screw_R = [60, 0, -14]     # wheel screw, 112 mm out on the same axle line
+servo_R            = [0, 0, -14, "#8c92ac"] # servo, straight down
+servo_standoff_R   = [0, 0, -14, "#666699"] # 12.1 mm female-female standoffs beside the servo
+servo_strap_R      = [0, 0, -34]  # acrylic strap under the servo, straight down
+strap_screw_R      = [0, 0, -54]  # short screws entering the standoffs from below
+strap_screw_top_R  = [0, 0, 14]   # short screws entering the standoffs through the body
+wheel_R            = [45, 0, -14, "#353839"] # wheel slides out on the axle line
+wheel_screw_R      = [60, 0, -14] # wheel screw farther out on the same axle line
 
 
 # ============ DRIVE, -X SIDE (omitted: the robot is symmetric) ============
 # Same rules, mirrored: dx is NEGATIVE for the wheel. If you enable these, use the same dz as the
 # +X side so both wheels stay on one axle line.
 
-# servo_L       = [0, 0, -14]
-# servo_strap_L = [0, 0, -34]
-# strap_screw_L = [0, 0, -54]
-# strap_nut_L   = [0, 0, 14]
-# wheel_L       = [-70, 0, -14]
-# wheel_screw_L = [-112, 0, -14]
+# servo_L            = [0, 0, -14]
+# servo_standoff_L   = [0, 0, -14]
+# servo_strap_L      = [0, 0, -34]
+# strap_screw_L      = [0, 0, -54]
+# strap_screw_top_L  = [0, 0, 14]
+# wheel_L            = [-70, 0, -14]
+# wheel_screw_L      = [-112, 0, -14]
