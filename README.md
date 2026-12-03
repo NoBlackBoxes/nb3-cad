@@ -76,7 +76,7 @@ uv run nb3 clean                    # remove reproducible files from nb3/out/
 ```text
 .
 ├── docs/
-│   └── nb3-exploded.png  # README illustration
+│   └── NB3_assembled_1800.png  # README illustration
 ├── pyproject.toml         # project metadata and direct dependencies
 ├── uv.lock                # exact resolved dependency versions
 ├── nb3_cli.py             # maintenance command used by `uv run nb3`
@@ -194,8 +194,9 @@ sequenceDiagram
 - Change projection, default PCB surface color, line weights, alignment lines,
   or SVG composition in `nb3/scripts/render.py`.
 - Keep authoritative KiCad, DXF, and photographic inputs in `nb3/src/`.
-- Keep downloaded third-party CAD models in `nb3/models/`. Currently, only the
-  Adafruit half-size breadboard STEP is imported by the assembly.
+- Keep downloaded third-party CAD models and datasheets in `nb3/models/`, one
+  folder per supplier. The assembly imports the Adafruit half-size breadboard
+  and the Pololu ball caster and 60 × 8 mm wheel STEPs; see `nb3/SOURCES.md`.
 - Treat files under `nb3/out/` as reproducible generated output, not source
   files. `nb3/scripts/export_parts.py` generates the individual part STEP files
   and `manifest.csv`.
@@ -249,3 +250,20 @@ uv sync
 `.venv/`, `.cache/`, and Python bytecode are ignored. See
 [`nb3/SOURCES.md`](nb3/SOURCES.md) for component provenance and remaining
 geometric approximations.
+
+## Known limitations
+
+- **Stray hidden edges through holes.** OpenCascade's hidden-line removal can
+  occasionally draw an edge of a part that sits behind a hole in another part
+  as if it were visible beyond the hole, across the solid surface. It appears
+  to happen when the edge grazes the hole's rim. Workaround: change that
+  group's offset in the layout so the part no longer lies behind the hole in
+  the drawing.
+- **Charger and rear Pi screws are mutually exclusive.** Enabling the charger
+  groups requires commenting out `pi_screw_bot_rear`; nothing enforces this.
+- **Simplified fasteners.** Threads are not modelled, and the reconstructed
+  servo spline has no screw hole, so the wheel horn screw passes through it.
+- **Approximated dimensions.** The servo's boss/spline split is scaled from
+  its datasheet drawing. The caster sits on 3–5 acrylic spacers depending on
+  the robot; the model uses three, which leaves the ball about 6 mm above the
+  wheels' ground plane.

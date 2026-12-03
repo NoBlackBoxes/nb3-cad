@@ -98,8 +98,9 @@ mini_spinal_R = [0, 0, 0]
 
 # ============================== BALL CASTER ==============================
 
-caster_screw  = [0, 0, 0]       # screws through the body
-caster_spacer = [0, 0, 0]       # acrylic spacer disc
+caster_nut    = [0, 0, 0]       # #2-56 nuts on top of the body
+caster_screw  = [0, 0, 0]       # #2-56 screws from inside the caster housing
+caster_spacer = [0, 0, 0]       # three 3 mm acrylic spacers
 caster_body   = [0, 0, 0]       # caster housing
 caster_ball   = [0, 0, 0]       # caster ball
 

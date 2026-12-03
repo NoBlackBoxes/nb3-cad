@@ -1,7 +1,8 @@
 """Build the NB3 assembly (assembled coordinates) as a list of Part objects.
 
 Everything here is derived from: KiCad Edge.Cuts / drills (boards), DXF plate outlines (acrylic),
-photo measurements (stack heights, positions) and published part dimensions (see ../SOURCES.md).
+manufacturer STEP models and datasheets (../models), photo measurements (stack heights, positions)
+and published part dimensions (see ../SOURCES.md).
 """
 import os
 import cadquery as cq
@@ -440,50 +441,88 @@ def build_breadboards_nano():
 
 
 # ================================================================== UNDERSIDE: ball caster, servos, wheels
-SERVO_T = 12.1
+# FEETECH FT90R (models/pololu/FT90R.pdf): case 22.9 x 12.1, tab span 32.5,
+# case height 22.2, 26.5 including the output. The 4.3 mm output split into
+# boss and spline is scaled from the side view (not dimensioned).
+SERVO_W, SERVO_T, SERVO_TAB_SPAN = 22.9, 12.1, 32.5
+SERVO_CASE_L = 22.2
+SERVO_BOSS_H, SERVO_SPLINE_H = 2.5, 1.8
 Z_SERVO_C = -SERVO_T / 2               # servo hung directly under the board
-GROUND_Z = Z_SERVO_C - 30.0            # wheel radius 30
+
+# Pololu 60 x 8 mm wheel STEP frame: axis along X, faces at x = +/-4. The
+# spline socket opens on the +X face and bottoms at x = 0.55 (3.45 mm deep);
+# the horn-screw head seats 1.45 mm inside the -X face.
+WHEEL_STEP = 'pololu-micro-servo-wheel-60x8mm-black.step'
+# The 1.8 mm spline is shorter than the 3.45 mm socket, so the hub rests on the boss.
+WHEEL_SEAT = SERVO_BOSS_H  # servo output face -> wheel's inner face
+WHEEL_SCREW_SEAT = 1.45    # wheel centre -> screw-head seat, measured outward
+
+# Pololu #955 caster, from its STEP: 20.95 mm mounting face to ball bottom,
+# 2.16 mm base, 3/4" ball centred 11.42 mm from the mounting face.
+CASTER_STEP = 'pololu-ball-caster-with-0-750in-metal-ball.step'
+CASTER_BALL_R, CASTER_BALL_CY, CASTER_BASE_T = 9.525, 11.42, 2.16
+# Three 3 mm spacers (the robot uses 3-5). The ball then sits about 6 mm above
+# the wheels' ground plane.
+CASTER_SPACERS = 3
+CASTER_SCREW_L = 25.4                   # 1" #2-56
 
 
 def build_underside():
-    # ---- ball caster (reconstructed from the photos), 22.8 mm acrylic spacer disc
-    Xs, Ys = 0.5, CY0 - 40.0
+    # ---- Pololu #955 ball caster (3/4" steel ball), manufacturer STEP, hung
+    # under a stack of 3 mm acrylic spacers. Centred on the body PCB's two
+    # 2.2 mm caster holes at x = +/-7.75.
+    Xs, Ys = 0.0, CY0 - 40.0
     segs, circ = g2.dxf_segments(os.path.join(SRC, 'NB3_spacer.dxf'))
     big = max(circ, key=lambda c: c[1])
     small = [c for c in circ if c is not big]
-    Tsp = lambda p: (p[0] + Xs, Ys + p[1])
-    disc = cq.Workplane('XY').add(cq.Solid.makeCylinder(big[1], ACRYLIC_T, V(Tsp(big[0])[0], Tsp(big[0])[1], -ACRYLIC_T)))
-    holes = [cyl(c[1], (Tsp(c[0])[0], Tsp(c[0])[1], -ACRYLIC_T - 1), (0, 0, 1), ACRYLIC_T + 2) for c in small]
-    add('caster_spacer', cut(disc.val(), *holes), 'caster_spacer', 'acrylic')
-    zt = -ACRYLIC_T
-    r_ball = 9.5
-    zb_c = GROUND_Z + r_ball
-    ringA = cyl(11.4, (Xs, Ys, zt - 1.5), (0, 0, 1), 1.5)
-    neck = cyl(10.4, (Xs, Ys, zt - 2.0), (0, 0, 1), 0.5)
-    ringB = cyl(11.4, (Xs, Ys, zt - 3.5), (0, 0, 1), 1.5)
-    cup = cyl(11.4, (Xs, Ys, zb_c), (0, 0, 1), (zt - 3.5) - zb_c)
-    cup = cut(cup, cq.Solid.makeSphere(r_ball + 0.2, V(Xs, Ys, zb_c), V(0, 0, 1), -90, 90, 360),
-              cyl(8.2, (Xs, Ys, zb_c - 1), (0, 0, 1), 1.0))
-    ch = [cyl(1.25, (Xs + dx, Ys, zt - 5), (0, 0, 1), 6) for dx in (-7.75, 7.75)]
-    add('caster_body', cut(fuse(ringA, neck, ringB, cup), *ch), 'caster_body', 'comp')
-    add('caster_ball', cq.Solid.makeSphere(r_ball, V(Xs, Ys, zb_c), V(0, 0, 1), -90, 90, 360), 'caster_ball', 'comp')
+    # The DXF's holes sit 0.5 mm off the disc centre; align the holes with the PCB.
+    hole_mid = sum(c[0][0] for c in small) / len(small)
+    Tsp = lambda p: (p[0] - hole_mid + Xs, Ys + p[1])
+    for k in range(CASTER_SPACERS):
+        z0 = -(k + 1) * ACRYLIC_T
+        disc = cq.Solid.makeCylinder(big[1], ACRYLIC_T, V(*Tsp(big[0]), z0))
+        holes = [cyl(c[1], (*Tsp(c[0]), z0 - 1), (0, 0, 1), ACRYLIC_T + 2) for c in small]
+        add(f'caster_spacer_{k}', cut(disc, *holes), 'caster_spacer', 'acrylic')
+    z_mount = -CASTER_SPACERS * ACRYLIC_T          # caster mounting face
+    # STEP frame: mounting face at y = 0, ball along +y. Turn it ball-down.
+    caster = cq.importers.importStep(os.path.join(MODELS, 'pololu', CASTER_STEP)).val()
+    caster = caster.rotate(V(0, 0, 0), V(1, 0, 0), -90).translate(V(Xs, Ys, z_mount))
+    # The STEP fuses the ball into the housing; split them so each can be
+    # exploded separately.
+    ball_c = V(Xs, Ys, z_mount - CASTER_BALL_CY)
+    ball = cq.Solid.makeSphere(CASTER_BALL_R, ball_c, V(0, 0, 1), -90, 90, 360)
+    housing = cut(caster, cq.Solid.makeSphere(CASTER_BALL_R + 0.05, ball_c, V(0, 0, 1), -90, 90, 360))
+    add('caster_body', housing, 'caster_body', 'comp')
+    add('caster_ball', ball, 'caster_ball', 'comp')
+    # #2-56 screws go in head-first from inside the housing (the ball sits
+    # over the holes, so nothing may protrude there); nuts on top of the body.
+    z_head = z_mount - CASTER_BASE_T
     for i, dx in enumerate((-7.75, 7.75)):
-        add(f'caster_screw_{i}', screw((Xs + dx, Ys, Z_BODY_TOP), (0, 0, -1), 10.0), 'caster_screw', 'screw')
+        add(f'caster_screw_{i}', screw((Xs + dx, Ys, z_head), (0, 0, 1),
+                                       CASTER_SCREW_L, size='#2-56'), 'caster_screw', 'screw')
+        add(f'caster_nut_{i}', nut((Xs + dx, Ys, Z_BODY_TOP), (0, 0, 1), size='#2-56'),
+            'caster_nut', 'nut')
 
     # ---- two FEETECH FT90R servos + acrylic straps + wheels
+    wheel = cq.importers.importStep(os.path.join(MODELS, 'pololu', WHEEL_STEP)).val()
+    Yc = CY0 - 200.0
+    ysh = Yc + 5.95                                # output shaft, off-centre along the case
+    # Right-hand servo, output face flush with the board edge at x = +100.
+    Xface = 100.0
+    case = box(Xface - SERVO_CASE_L, Xface, Yc - SERVO_W / 2, Yc + SERVO_W / 2,
+               Z_SERVO_C - SERVO_T / 2, Z_SERVO_C + SERVO_T / 2)
+    tabs = box(Xface - 7.0, Xface - 4.5, Yc - SERVO_TAB_SPAN / 2, Yc + SERVO_TAB_SPAN / 2,
+               Z_SERVO_C - SERVO_T / 2, Z_SERVO_C + SERVO_T / 2)
+    boss = cyl(5.9, (Xface, ysh, Z_SERVO_C), (1, 0, 0), SERVO_BOSS_H)
+    spl = cyl(2.4, (Xface + SERVO_BOSS_H, ysh, Z_SERVO_C), (1, 0, 0), SERVO_SPLINE_H)
+    servo_R = fuse(case, tabs, boss, spl)
+    # The shaft is off-centre, so a mirrored servo does not exist: the left one
+    # is the same part turned upside down (180 deg about Y), which keeps both
+    # shafts, and so both wheels, on one axle line.
+    servo_L = servo_R.rotate(V(0, 0, Z_SERVO_C), V(0, 1, Z_SERVO_C), 180)
     for side, s in (('L', -1), ('R', 1)):
-        Yc = CY0 - 200.0
         Xface = s * 100.0                          # servo output face (flush with the board edge)
-        x_in = Xface - s * 22.5
-        servo = box(min(Xface, x_in), max(Xface, x_in), Yc - 11.45, Yc + 11.45,
-                    Z_SERVO_C - SERVO_T / 2, Z_SERVO_C + SERVO_T / 2)
-        xe0, xe1 = Xface - s * 4.5, Xface - s * 7.0
-        ears = box(min(xe0, xe1), max(xe0, xe1), Yc - 16.25, Yc + 16.25,
-                   Z_SERVO_C - SERVO_T / 2, Z_SERVO_C + SERVO_T / 2)
-        ysh = Yc + 5.95
-        boss = cyl(5.9, (Xface, ysh, Z_SERVO_C), (s, 0, 0), 2.0)
-        spl = cyl(2.4, (Xface + s * 2.0, ysh, Z_SERVO_C), (s, 0, 0), 3.5)
-        add(f'servo_FT90R_{side}', fuse(servo, ears, boss, spl), f'servo_{side}', 'comp')
+        add(f'servo_FT90R_{side}', servo_L if s < 0 else servo_R, f'servo_{side}', 'comp')
         # strap plate
         segs, circ = g2.dxf_segments(os.path.join(SRC, 'NB3_servo_mount.dxf'))
         outer, inner = g2.split_outer_inner(g2.chain_segments(segs))
@@ -503,24 +542,17 @@ def build_underside():
             add(f'strap_screw_top_{side}{k}', screw(
                 (X, Y, Z_BODY_TOP), (0, 0, -1), 6.0
             ), f'strap_screw_top_{side}', 'screw')
-        # wheel: Pololu 60 x 8 mm for FS90R/FT90R (silicone tyre, 5 spokes)
-        xw_in = Xface + s * 2.5
-        add(f'wheel_{side}', build_wheel(xw_in, ysh, Z_SERVO_C, s), f'wheel_{side}', 'comp')
-        add(f'wheel_screw_{side}', screw((Xface + s * 10.5, ysh, Z_SERVO_C), (-s, 0, 0), 8.0), f'wheel_screw_{side}', 'screw')
+        # wheel: Pololu 60 x 8 mm micro servo wheel, manufacturer STEP
+        add(f'wheel_{side}', build_wheel(wheel, Xface, ysh, Z_SERVO_C, s), f'wheel_{side}', 'comp')
+        # Horn screw seated in the wheel's outer recess; its tip ends inside the spline.
+        add(f'wheel_screw_{side}', screw((Xface + s * (WHEEL_SEAT + 4.0 + WHEEL_SCREW_SEAT), ysh, Z_SERVO_C),
+                                         (-s, 0, 0), 5.0), f'wheel_screw_{side}', 'screw')
 
 
-def build_wheel(x_in, y, z, s):
-    """Wheel axis along X; inner face at x_in, extends outwards (sign s) by 8 mm."""
-    tire = cut(cyl(30.0, (0, 0, 0), (0, 0, 1), 8.0), cyl(27.0, (0, 0, -1), (0, 0, 1), 10.0))
-    rim = cut(cyl(27.0, (0, 0, 0), (0, 0, 1), 8.0), cyl(24.0, (0, 0, -1), (0, 0, 1), 10.0))
-    hub = cut(cyl(6.5, (0, 0, 0), (0, 0, 1), 8.0), cyl(2.4, (0, 0, -1), (0, 0, 1), 10.0))
-    spokes = []
-    for k in range(5):
-        sp = box(5.0, 25.0, -2.25, 2.25, 2.0, 6.0).rotate(V(0, 0, 0), V(0, 0, 1), 72 * k)
-        spokes.append(sp)
-    w = fuse(tire, rim, hub, *spokes)
-    d = (s, 0, 0)
-    return w.moved(cq.Location(P.plane_at((x_in, y, z), d)))
+def build_wheel(wheel, x_face, y, z, s):
+    """Place the wheel STEP on the servo whose output face is at x_face (outward sign s)."""
+    w = wheel if s < 0 else wheel.rotate(V(0, 0, 0), V(0, 0, 1), 180)    # socket faces the servo
+    return w.translate(V(x_face + s * (WHEEL_SEAT + 4.0), y, z))
 
 
 def build_all():

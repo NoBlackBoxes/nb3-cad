@@ -72,6 +72,9 @@ FASTENER_SIZES = {
     'M2':   dict(dia=2.0, head_d=4.0, head_h=1.6, nut_af=4.0, nut_t=1.6, standoff_af=4.0),
     'M2.5': dict(dia=2.5, head_d=5.0, head_h=1.7, nut_af=5.0, nut_t=2.0, standoff_af=5.0),
     'M3':   dict(dia=3.0, head_d=5.6, head_h=2.4, nut_af=5.5, nut_t=2.4, standoff_af=5.5),
+    # Imperial #2-56 (Pololu ball caster hardware): ASME B18.6.3 pan head and
+    # machine-screw nut maxima, converted to mm (0.086, 0.167, 0.053, 3/16, 1/16 in).
+    '#2-56': dict(dia=2.184, head_d=4.242, head_h=1.346, nut_af=4.763, nut_t=1.588, standoff_af=4.763),
 }
 
 
@@ -135,14 +138,6 @@ def square_nut(p, d, t=2.0, side=5.5, size='M2.5'):
             .cut(cq.Workplane(pl).circle(bore / 2).extrude(t))
             .val())
 
-
-def dome_cap(p, d, h=4.0):
-    """Nylon domed cap nut (the white domes seen on the underside). Base at p, dome along d."""
-    base = cq.Workplane('XY').polygon(6, 5.0 / math.cos(math.radians(30))).extrude(h - 1.4)
-    cap = cq.Workplane('XY').add(cq.Solid.makeSphere(2.9, V(0, 0, h - 1.4 - 1.5), V(0, 0, 1), -90, 90, 360))
-    keep = cq.Workplane('XY').add(box(-6, 6, -6, 6, 0, h + 1))
-    s = base.union(cap).intersect(keep).val()
-    return s.moved(cq.Location(plane_at(p, d)))
 
 
 # ------------------------------------------------------------------ boards

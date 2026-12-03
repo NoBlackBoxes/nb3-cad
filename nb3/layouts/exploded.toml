@@ -106,23 +106,24 @@ mini_spinal_R = [0, 0, 14]
 
 # ============================== BALL CASTER ==============================
 
-caster_screw  = [0, 0, 16]        # screws from above through the body, up
-caster_spacer = [0, 0, -16]       # acrylic spacer disc under the body, down
-caster_body   = [0, 0, -34]       # caster housing, down
-caster_ball   = [0, 0, -52]       # the ball, down (lowest)
+caster_nut    = [0, 0, 14]        # #2-56 nuts on top of the body, up
+caster_spacer = [0, 0, -16]       # stack of three 3 mm acrylic spacers under the body, down
+caster_body   = [0, 0, -34]       # Pololu caster housing, down
+caster_screw  = [0, 0, -70]       # #2-56 screws, inserted from inside the housing: below it
+caster_ball   = [0, 0, -75]       # the ball, down (lowest)
 
 
 # ============ DRIVE, +X SIDE (robot's right = left side of the page) ============
 # Rule: servo, standoffs, strap and lower screws go STRAIGHT DOWN (dx = dy = 0).
 #       The wheel only slides OUT along X (dx) and keeps the servo's dz, so it stays on the axle line.
 
-servo_R            = [0, 0, -14, "#8c92ac"] # servo, straight down
-servo_standoff_R   = [0, 0, -14, "#666699"] # 12.1 mm female-female standoffs beside the servo
-servo_strap_R      = [0, 0, -34]  # acrylic strap under the servo, straight down
-strap_screw_R      = [0, 0, -54]  # short screws entering the standoffs from below
-strap_screw_top_R  = [0, 0, 14]   # short screws entering the standoffs through the body
-wheel_R            = [45, 0, -14, "#353839"] # wheel slides out on the axle line
-wheel_screw_R      = [60, 0, -14] # wheel screw farther out on the same axle line
+servo_R            = [0, 0, -6, "#8c92ac"] # servo, straight down
+servo_standoff_R   = [0, 0, -6, "#666699"] # 12.1 mm female-female standoffs beside the servo
+servo_strap_R      = [0, 0, -25]  # acrylic strap under the servo, straight down
+strap_screw_R      = [0, 0, -35]  # short screws entering the standoffs from below
+strap_screw_top_R  = [0, 0, 6]   # short screws entering the standoffs through the body
+wheel_R            = [45, 0, -6, "#353839"] # wheel slides out on the axle line
+wheel_screw_R      = [60, 0, -6] # wheel screw farther out on the same axle line
 
 
 # ============ DRIVE, -X SIDE (shown, but left in its assembled position) ============
