@@ -82,7 +82,7 @@ spk_hexstand  = [0, 14, 34, "#666699"] # hex standoffs pointing forward: up, 14 
 spk_frame     = [0, 34, 34]       # vertical speaker frame: up, 34 mm forward
 speaker       = [0, 62, 34, "#696969"]       # the speaker: up, 62 mm forward (furthest out)
 spk_hexscrew  = [0, 48, 34]       # short screws through the frame into the female ends
-spk_square_nut = [0, 6, 34]      # captive square nuts in the bracket T-slots
+spk_square_nut = [0, 0, 45]      # captive square nuts in the bracket T-slots
 spk_mount_screw = [0, 78, 34]     # speaker mounting screws, in front of the speaker
 spk_mount_nut   = [0, 14, 34]     # speaker mounting nuts, behind the frame
 
@@ -117,13 +117,13 @@ caster_ball   = [0, 0, -75]       # the ball, down (lowest)
 # Rule: servo, standoffs, strap and lower screws go STRAIGHT DOWN (dx = dy = 0).
 #       The wheel only slides OUT along X (dx) and keeps the servo's dz, so it stays on the axle line.
 
-servo_R            = [0, 0, -6, "#8c92ac"] # servo, straight down
-servo_standoff_R   = [0, 0, -6, "#666699"] # 12.1 mm female-female standoffs beside the servo
+servo_R            = [0, 0, -15, "#8c92ac"] # servo, straight down
+servo_standoff_R   = [0, 0, -15, "#666699"] # 12.1 mm female-female standoffs beside the servo
 servo_strap_R      = [0, 0, -25]  # acrylic strap under the servo, straight down
 strap_screw_R      = [0, 0, -35]  # short screws entering the standoffs from below
-strap_screw_top_R  = [0, 0, 6]   # short screws entering the standoffs through the body
-wheel_R            = [45, 0, -6, "#353839"] # wheel slides out on the axle line
-wheel_screw_R      = [60, 0, -6] # wheel screw farther out on the same axle line
+strap_screw_top_R  = [0, 0, 9]   # short screws entering the standoffs through the body
+wheel_R            = [45, 0, -15, "#353839"] # wheel slides out on the axle line
+wheel_screw_R      = [60, 0, -15] # wheel screw farther out on the same axle line
 
 
 # ============ DRIVE, -X SIDE (shown, but left in its assembled position) ============

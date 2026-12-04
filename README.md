@@ -112,8 +112,8 @@ temporary frames are removed automatically. Animation resolutions must be even.
     ├── layouts/
     │   ├── exploded.toml  # exploded offsets, omissions, and group colors
     │   └── assembled.toml # zero offsets with the same color controls
-    ├── src/               # authoritative KiCad, DXF and photo inputs
-    ├── models/            # retained external CAD models
+    ├── src/               # authoritative KiCad boards, DXF plates, KiCad STEP exports
+    │   └── parts/         # part models and datasheets: lastblackbox/, pololu/, adafruit/
     ├── out/               # generated deliverables
     └── SOURCES.md         # provenance and documented approximations
 ```
@@ -130,7 +130,7 @@ sequenceDiagram
     participant Render as render.py
     participant Assembly as assemble.py
     participant Geometry as parts.py / geom2d.py / kicad_io.py
-    participant Sources as src/ and models/
+    participant Sources as src/ and src/parts/
     participant Layout as layouts/exploded.toml or assembled.toml
     participant Output as nb3/out/
 
@@ -221,10 +221,11 @@ flowchart LR
   or SVG composition in `nb3/scripts/render.py`.
 - Change the animation camera, framing, or FreeCAD appearance in
   `nb3/scripts/animate_freecad.py`.
-- Keep authoritative KiCad, DXF, and photographic inputs in `nb3/src/`.
-- Keep downloaded third-party CAD models and datasheets in `nb3/models/`, one
-  folder per supplier. The assembly imports the Adafruit half-size breadboard
-  and the Pololu ball caster and 60 × 8 mm wheel STEPs; see `nb3/SOURCES.md`.
+- Keep the authoritative KiCad and DXF design files in `nb3/src/`, unchanged
+  from LastBlackBox.
+- Keep part models and datasheets in `nb3/src/parts/`, one folder per source:
+  `lastblackbox/` (from the boards' KiCad part libraries), `pololu/` and
+  `adafruit/`. See `nb3/SOURCES.md` for what each file is used for.
 - Treat files under `nb3/out/` as reproducible generated output, not source
   files. `nb3/scripts/export_parts.py` generates the individual part STEP files
   and `manifest.csv`.

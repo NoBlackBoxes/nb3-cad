@@ -128,6 +128,12 @@ def animate(*, output_format: str, duration: float, resolution: int) -> None:
             env=env,
             check=True,
         )
+        rendered = len(list(Path(frames).glob("frame_*.png")))
+        if rendered != frame_count:
+            raise SystemExit(
+                f"FreeCAD rendered {rendered} of {frame_count} frames; "
+                "see its error output above."
+            )
 
         input_pattern = str(Path(frames) / "frame_%04d.png")
         command = [ffmpeg, "-y", "-framerate", str(fps), "-i", input_pattern]

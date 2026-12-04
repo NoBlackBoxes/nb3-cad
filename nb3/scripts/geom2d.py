@@ -87,10 +87,10 @@ def kicad_segments(path):
     root = kc_load(path)
     segs, circles = [], []
 
-    def handle(n, at=(0, 0), rot=0, flip=False):
+    def handle(n, at=(0, 0), rot=0):
         if layer_of(n) != 'Edge.Cuts':
             return
-        T = lambda p: xform(p, at, rot, flip)
+        T = lambda p: xform(p, at, rot)
         k = n[0]
         if k in ('gr_line', 'fp_line'):
             segs.append(('L', T(xy(f1(n, 'start'))), T(xy(f1(n, 'end')))))
@@ -122,10 +122,9 @@ def kicad_segments(path):
             at = f1(n, 'at')
             pos = (float(at[1]), float(at[2]))
             rot = float(at[3]) if len(at) > 3 else 0.0
-            flip = layer_of(n) == 'B.Cu'
             for c in n:
                 if isinstance(c, list) and c and c[0].startswith('fp_'):
-                    handle(c, pos, rot, flip)
+                    handle(c, pos, rot)
     return segs, circles, root
 
 

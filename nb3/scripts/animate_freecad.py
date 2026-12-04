@@ -4,22 +4,27 @@ Configuration is passed by ``nb3_cli.py`` through environment variables so this
 script can run in FreeCAD's bundled Python without importing the NB3 package.
 """
 
+# The FreeCAD modules exist only in FreeCAD's own Python, not in the project
+# environment the editor checks this file against.
+# pyright: reportMissingImports=false
+
 from __future__ import annotations
 
 import csv
 import os
+import traceback
 from pathlib import Path
 
 import FreeCAD as App
 import FreeCADGui as Gui
 import Part
 
-# Lighting. HEADLIGHT is FreeCAD's camera light in percent (FreeCAD default 100;
-# values above 100 brighten, below darken). EMISSIVE adds a shading-independent
-# glow as a fraction of each part's own color (0 = off, 0.5 = strong lift).
-HEADLIGHT = 110
-EMISSIVE = 0.1
-VIEW_PARAMS = "User parameter:BaseApp/Preferences/View"
+# "Orthographic" matches render.py's parallel projection; "Perspective" adds depth.
+CAMERA = "Orthographic"
+# render.py's front-right-above view, as a quaternion (x, y, z, w).
+VIEW = App.Rotation(0.1759199, 0.4247082, 0.8204732, 0.3398511)
+# Empty border around the model (orthographic only), as a fraction of the frame.
+MARGIN = 0.04
 
 
 def env_path(name: str) -> Path:
@@ -35,7 +40,28 @@ def smoothstep(value: float) -> float:
     return value * value * (3.0 - 2.0 * value)
 
 
+def camera(kind: str, extra: str = "") -> str:
+    # view.setCamera() takes an Open Inventor camera and applies it immediately
+    # (view.setCameraOrientation() would only apply after the framing below).
+    axis = VIEW.Axis
+    return (f"#Inventor V2.1 ascii\n{kind}Camera {{ "
+            f"orientation {axis.x} {axis.y} {axis.z} {VIEW.Angle} {extra} }}")
+
+
 def main() -> None:
+    try:
+        render()
+    except Exception:
+        # On an error FreeCAD would stay open and nb3_cli.py would wait forever.
+        # Print it and quit instead; nb3_cli.py then reports the missing frames.
+        traceback.print_exc()
+    finally:
+        for name in list(App.listDocuments()):
+            App.closeDocument(name)
+        Gui.getMainWindow().close()
+
+
+def render() -> None:
     manifest = env_path("NB3_ANIMATION_MANIFEST")
     frames_dir = env_path("NB3_ANIMATION_FRAMES")
     width = int(os.environ["NB3_ANIMATION_WIDTH"])
@@ -46,23 +72,6 @@ def main() -> None:
         rows = [row for row in csv.DictReader(stream) if row["enabled"] == "True"]
 
     board_groups = {row["group"] for row in rows if row["kind"] == "board"}
-    # The headlight is read from user preferences when the 3D view is created, so
-    # set it before newDocument() and restore the user's value afterwards.
-    params = App.ParamGet(VIEW_PARAMS)
-    had_headlight = "HeadlightIntensity" in params.GetInts()
-    previous_headlight = params.GetInt("HeadlightIntensity", 100)
-    params.SetInt("HeadlightIntensity", HEADLIGHT)
-    try:
-        render(manifest, rows, board_groups, frames_dir, width, height, frame_count)
-    finally:
-        if had_headlight:
-            params.SetInt("HeadlightIntensity", previous_headlight)
-        else:
-            params.RemInt("HeadlightIntensity")
-    Gui.getMainWindow().close()
-
-
-def render(manifest, rows, board_groups, frames_dir, width, height, frame_count) -> None:
     document = App.newDocument("NB3Animation")
     objects = []
     for index, row in enumerate(rows):
@@ -78,14 +87,13 @@ def render(manifest, rows, board_groups, frames_dir, width, height, frame_count)
             obj.ViewObject.ShapeColor = rgb("#e6e6e6")
         else:
             obj.ViewObject.ShapeColor = (1.0, 1.0, 1.0)
-        if EMISSIVE:
-            # FreeCAD 1.0: ShapeAppearance returns copies, so the edited material
-            # must be assigned back (editing ShapeMaterial in place has no effect).
-            material = obj.ViewObject.ShapeAppearance[0]
-            material.EmissiveColor = tuple(
-                channel * EMISSIVE for channel in obj.ViewObject.ShapeColor[:3]
-            )
-            obj.ViewObject.ShapeAppearance = [material]
+        # Flat fills like render.py: the color is self-lit (emissive) and the
+        # light-dependent channels are off, so every face has the same shade.
+        # ShapeAppearance returns a copy, so the material is assigned back.
+        material = obj.ViewObject.ShapeAppearance[0]
+        material.EmissiveColor = obj.ViewObject.ShapeColor[:3]
+        material.DiffuseColor = material.AmbientColor = material.SpecularColor = (0, 0, 0)
+        obj.ViewObject.ShapeAppearance = [material]
         obj.ViewObject.LineColor = (0.08, 0.08, 0.08)
         obj.ViewObject.LineWidth = 1.0
         try:
@@ -98,16 +106,35 @@ def render(manifest, rows, board_groups, frames_dir, width, height, frame_count)
 
     document.recompute()
     view = Gui.activeDocument().activeView()
-    view.setCameraType("Perspective")
-    # Match render.py's front-right-above view, including its screen orientation.
-    view.setCameraOrientation((0.1759199, 0.4247082, 0.8204732, 0.3398511))
-
-    # Fit once to the largest, fully exploded state and keep that framing. FreeCAD's
-    # default fit is very loose, so 0.75 fills the frame without clipping the top.
-    for obj, offset in objects:
-        obj.Placement.Base = App.Vector(*offset)
-    document.recompute()
-    view.fitAll(0.75)
+    if CAMERA == "Orthographic":
+        # Fit the screen-space box around every part's bounding box, assembled
+        # and exploded. Parts move in straight lines, so every frame fits too.
+        right, up = VIEW.multVec(App.Vector(1, 0, 0)), VIEW.multVec(App.Vector(0, 1, 0))
+        xs, ys = [], []
+        for obj, offset in objects:
+            box = obj.Shape.BoundBox
+            for shift in (App.Vector(), App.Vector(*offset)):
+                for corner in range(8):
+                    point = box.getPoint(corner) + shift
+                    xs.append(point.dot(right))
+                    ys.append(point.dot(up))
+        centre = right * (min(xs) + max(xs)) / 2 + up * (min(ys) + max(ys)) / 2
+        size = max(max(ys) - min(ys), (max(xs) - min(xs)) * height / width) / (1 - 2 * MARGIN)
+        # Back the camera away from the centre along the view axis, clear of the model.
+        position = centre + VIEW.multVec(App.Vector(0, 0, 1)) * 2 * size
+        view.setCamera(camera(
+            "Orthographic",
+            f"position {position.x} {position.y} {position.z} "
+            f"height {size} focalDistance {2 * size}",
+        ))
+    else:
+        # Fit once to the fully exploded state and keep that framing. FreeCAD's
+        # default fit is very loose, so 0.75 fills the frame more tightly.
+        view.setCamera(camera("Perspective"))
+        for obj, offset in objects:
+            obj.Placement.Base = App.Vector(*offset)
+        document.recompute()
+        view.fitAll(0.75)
     Gui.updateGui()
 
     frames_dir.mkdir(parents=True, exist_ok=True)
@@ -124,7 +151,6 @@ def render(manifest, rows, board_groups, frames_dir, width, height, frame_count)
             "White",
         )
 
-    App.closeDocument(document.Name)
     print(f"Rendered {frame_count} animation frames")
 
 

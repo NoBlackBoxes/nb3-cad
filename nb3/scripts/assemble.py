@@ -1,7 +1,7 @@
 """Build the NB3 assembly (assembled coordinates) as a list of Part objects.
 
 Everything here is derived from: KiCad Edge.Cuts / drills (boards), DXF plate outlines (acrylic),
-manufacturer STEP models and datasheets (../models), photo measurements (stack heights, positions)
+manufacturer STEP models and datasheets (../src/parts), measurements of the robot (stack heights, positions)
 and published part dimensions (see ../SOURCES.md).
 """
 import os
@@ -11,11 +11,11 @@ from cadquery import Vector as V
 import parts as P
 from parts import (box, cyl, cut, fuse, screw, standoff, male_female_standoff, nut, square_nut, W, PCB_T, ACRYLIC_T,
                    CX, CY0, board_plate, board_components, load_board, smd_socket, pin_header,
-                   fp_nodes, crtyd_local, fp_world_rect)
+                   fp_nodes, fp_world_rect)
 import geom2d as g2
 
 SRC = P.SRC
-MODELS = P.MODELS
+PARTS_DIR = P.PARTS_DIR
 
 class Part:
     def __init__(self, name, shape, group, kind='misc'):
@@ -42,10 +42,18 @@ CHG_HOLES_K = [(100, 103), (149, 103), (100, 219.5), (149, 219.5)]  # charger (u
 
 SO7, SO15, SO20 = 7.0, 15.0, 20.0        # standoff lengths given by the user
 Z_PWR_BOARD = Z_BODY_TOP + SO7           # 8.6
-Z_PI = Z_BODY_TOP + SO20                 # 21.6  (underside of the Pi PCB, as measured in the photos)
+Z_PI = Z_BODY_TOP + SO20                 # 21.6  (underside of the Pi PCB, on the 20 mm standoffs)
 PI_T = 1.4
 Z_CORTEX = Z_PI + PI_T + SO20            # 43.0  (underside of cortex acrylic plate)
 Z_CHARGER_TOP = -SO20                    # charger PCB top face = -20 ; its underside = -21.6
+
+# Body sockets and the mouth/ear headers: the LCSC parts listed in the boards' part
+# libraries (datasheets in src/parts/lastblackbox). C84005/C261072 SMD female socket: 8.5 mm body
+# on 0.6 mm legs. C124390 SMD male header: 2.0 mm plastic whose far face is 3.3 mm
+# from its board, 6 mm pins. The header plastic rests on the socket top.
+SOCKET_LIFT, SOCKET_H = 0.6, 8.5
+HDR_LIFT, HDR_PLASTIC = 1.3, 2.0
+Z_PLUGGED = Z_BODY_TOP + SOCKET_LIFT + SOCKET_H + HDR_LIFT + HDR_PLASTIC   # underside of mouth and ears
 
 
 # ================================================================== BODY
@@ -60,15 +68,14 @@ def build_body():
             m = re_search(r'2x(\d+)', lib); n = int(m)
             loc = (-2.54, -n * 1.27, 2.54, n * 1.27)
             rect = fp_world_rect(fp, loc, Tb)
-            add(f'socket_{ref}', smd_socket(rect, Z_BODY_TOP), 'body', 'socket')
+            add(f'socket_{ref}', smd_socket(rect, Z_BODY_TOP + SOCKET_LIFT, h=SOCKET_H), 'body', 'socket')
         elif 'PinHeader_2x03_P2.54mm_Vertical' in lib:     # J12/J13 servo headers (pin1 at origin)
             loc = (-1.27, -1.27, 3.81, 6.35)
             rect = fp_world_rect(fp, loc, Tb)
-            add(f'header_{ref}', pin_header(rect, Z_BODY_TOP, True), 'body', 'socket')
+            # 2.54 mm plastic: the footprint's KiCad model, measured in src/NB3_body.step
+            add(f'header_{ref}', pin_header(rect, Z_BODY_TOP, True, plastic=2.54), 'body', 'socket')
         elif 'Connector_S4B-PH' in lib:
-            loc = P.crtyd_local(fp['node'])
-            rect = fp_world_rect(fp, loc, Tb)
-            add(f'jst_{ref}', box(rect[0], rect[2], rect[1], rect[3], Z_BODY_TOP, Z_BODY_TOP + 6.0), 'body', 'socket')
+            add(f'jst_{ref}', P.footprint_model(fp, Tb, Z_BODY_TOP), 'body', 'socket')
     return b, Tb
 
 
@@ -304,36 +311,37 @@ def build_front():
 
     # ---- mouth board, plugged into J9 (2x07 SMD socket at (124.5,31)), flipped (components underneath)
     b = load_board('mouth')
-    Tm = lambda p: W(p[0] - 26.88, 140.0 - p[1])
-    z_m = Z_BODY_TOP + 8.5 + 2.5
+    # Face-down and turned so its pins match J9 column for column: mouth J1/J2 run
+    # EN..SD in KiCad x, body J9 runs SDO..EN. The mouth's header centre
+    # (151.4, 109.025) lands on J9's centre (124.5, 31.0).
+    Tm = lambda p: W(124.5 + (151.4 - p[0]), 31.0 + (p[1] - 109.025))
+    z_m = Z_PLUGGED
     add('mouth_board', board_plate(b, Tm, z_m), 'mouth', 'board')
     for fp in fp_nodes(b['root']):
         if 'PinHeader_2x03_P2.54mm_Vertical_SMD' in fp['lib']:
             r = fp_world_rect(fp, (-2.54, -3.81, 2.54, 3.81), Tm)
-            add(f'mouth_{fp["ref"]}', pin_header(r, z_m, False), 'mouth', 'comp')
+            add(f'mouth_{fp["ref"]}', pin_header(r, z_m - HDR_LIFT, False, plastic=HDR_PLASTIC), 'mouth', 'comp')
         elif 'PinHeader_1x02_P2.54mm_Horizontal' in fp['lib']:
-            loc = crtyd_local(fp['node'])
-            r = fp_world_rect(fp, loc, Tm)
-            add('mouth_J3', box(r[0], r[2], r[1], r[3], z_m + PCB_T, z_m + PCB_T + 2.5), 'mouth', 'comp')
-        elif 'MAX98357' in fp['lib']:
-            r = fp_world_rect(fp, (-1.6, -1.6, 1.6, 1.6), Tm)
-            add('mouth_amp', box(r[0], r[2], r[1], r[3], z_m - 0.9, z_m), 'mouth', 'comp')
+            add('mouth_J3', P.horizontal_header(fp, Tm, z_m + PCB_T), 'mouth', 'comp')
+        elif 'MAX98357' in fp['lib']:     # size from src/parts/lastblackbox/I2S_DAC-AMP_MAX98357A.step
+            r = fp_world_rect(fp, (-1.55, -1.55, 1.55, 1.55), Tm)
+            add('mouth_amp', box(r[0], r[2], r[1], r[3], z_m - 0.8, z_m), 'mouth', 'comp')
 
 
 # ================================================================== EARS
 def build_ears():
     b = load_board('ear')
-    z_e = Z_BODY_TOP + 8.5 + 2.5
+    z_e = Z_PLUGGED
     for side, Tm in (('L', lambda p: W(42.5 + (p[1] - 109.8), p[0] - 33.08)),
                      ('R', lambda p: W(206.5 - (p[1] - 109.8), 269.08 - p[0]))):
         add(f'ear_board_{side}', board_plate(b, Tm, z_e), f'ear_{side}', 'board')
         for fp in fp_nodes(b['root']):
             if 'PinHeader_2x03_P2.54mm_Vertical_SMD' in fp['lib']:
                 r = fp_world_rect(fp, (-2.54, -3.81, 2.54, 3.81), Tm)
-                add(f'ear_{side}_{fp["ref"]}', pin_header(r, z_e, False), f'ear_{side}', 'comp')
-            elif 'Mic_ICS' in fp['lib']:
-                r = fp_world_rect(fp, (-1.75, -1.5, 1.75, 1.5), Tm)
-                add(f'ear_{side}_mic', box(r[0], r[2], r[1], r[3], z_e - 1.0, z_e), f'ear_{side}', 'comp')
+                add(f'ear_{side}_{fp["ref"]}', pin_header(r, z_e - HDR_LIFT, False, plastic=HDR_PLASTIC), f'ear_{side}', 'comp')
+            elif 'Mic_ICS' in fp['lib']:     # size from src/parts/lastblackbox/Mic_ICS-43434.step
+                r = fp_world_rect(fp, (-1.325, -1.75, 1.325, 1.75), Tm)
+                add(f'ear_{side}_mic', box(r[0], r[2], r[1], r[3], z_e - 0.98, z_e), f'ear_{side}', 'comp')
 
 
 # ================================================================== BREADBOARDS + NANO
@@ -396,7 +404,7 @@ def build_breadboards_nano():
         X, Y = W(kx, ky)
         add(f'mini_breadboard_{name}', mini_breadboard().translate(V(X, Y, Z_BODY_TOP)), f'mini_{name}', 'comp')
     # half-size breadboard: Adafruit STEP (downloaded), long axis turned to run front-to-back
-    step = os.path.join(MODELS, 'adafruit', 'halfsize_breadboard.step')
+    step = os.path.join(PARTS_DIR, 'adafruit', 'halfsize_breadboard.step')
     bb = detailed_halfsize_breadboard(cq.importers.importStep(step).val())
     bb = bb.translate(V(-42.5, -27.5, 0)).rotate(V(0, 0, 0), V(0, 0, 1), 90)       # centre it, long axis -> Y
     Xh, Yh = W(124.5, 179.5)
@@ -441,7 +449,7 @@ def build_breadboards_nano():
 
 
 # ================================================================== UNDERSIDE: ball caster, servos, wheels
-# FEETECH FT90R (models/pololu/FT90R.pdf): case 22.9 x 12.1, tab span 32.5,
+# FEETECH FT90R (src/parts/pololu/FT90R.pdf): case 22.9 x 12.1, tab span 32.5,
 # case height 22.2, 26.5 including the output. The 4.3 mm output split into
 # boss and spline is scaled from the side view (not dimensioned).
 SERVO_W, SERVO_T, SERVO_TAB_SPAN = 22.9, 12.1, 32.5
@@ -485,7 +493,7 @@ def build_underside():
         add(f'caster_spacer_{k}', cut(disc, *holes), 'caster_spacer', 'acrylic')
     z_mount = -CASTER_SPACERS * ACRYLIC_T          # caster mounting face
     # STEP frame: mounting face at y = 0, ball along +y. Turn it ball-down.
-    caster = cq.importers.importStep(os.path.join(MODELS, 'pololu', CASTER_STEP)).val()
+    caster = cq.importers.importStep(os.path.join(PARTS_DIR, 'pololu', CASTER_STEP)).val()
     caster = caster.rotate(V(0, 0, 0), V(1, 0, 0), -90).translate(V(Xs, Ys, z_mount))
     # The STEP fuses the ball into the housing; split them so each can be
     # exploded separately.
@@ -504,7 +512,7 @@ def build_underside():
             'caster_nut', 'nut')
 
     # ---- two FEETECH FT90R servos + acrylic straps + wheels
-    wheel = cq.importers.importStep(os.path.join(MODELS, 'pololu', WHEEL_STEP)).val()
+    wheel = cq.importers.importStep(os.path.join(PARTS_DIR, 'pololu', WHEEL_STEP)).val()
     Yc = CY0 - 200.0
     ysh = Yc + 5.95                                # output shaft, off-centre along the case
     # Right-hand servo, output face flush with the board edge at x = +100.

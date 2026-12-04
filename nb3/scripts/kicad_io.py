@@ -36,10 +36,10 @@ def xy(n):
     return float(n[1]), float(n[2])
 
 
-def xform(pt, at, rot_deg, flip=False):
+def xform(pt, at, rot_deg):
+    # Footprint-local point -> board coordinates. KiCad (6+) already stores the
+    # geometry of back-side (B.Cu) footprints mirrored, so no flip is applied here.
     x, y = pt
-    if flip:
-        x = -x
     a = math.radians(-rot_deg)  # KiCad y-down, rotation positive = CCW on screen
     c, s = math.cos(a), math.sin(a)
     return (at[0] + x * c - y * s, at[1] + x * s + y * c)
@@ -93,7 +93,6 @@ def holes(root):
         at = f1(n, 'at')
         pos = (float(at[1]), float(at[2]))
         rot = float(at[3]) if len(at) > 3 else 0.0
-        flip = layer_of(n) == 'B.Cu'
         ref = n[1]
         for p in find(n, 'pad'):
             if p[2] not in ('thru_hole', 'np_thru_hole'):
@@ -107,7 +106,7 @@ def holes(root):
             else:
                 d = float(vals[0])
             pa = f1(p, 'at')
-            pt = xform((float(pa[1]), float(pa[2])), pos, rot, flip)
+            pt = xform((float(pa[1]), float(pa[2])), pos, rot)
             out.append((pt[0], pt[1], d, p[2] == 'thru_hole', ref))
     return out
 

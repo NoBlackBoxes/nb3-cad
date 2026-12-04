@@ -8,10 +8,10 @@ import cadquery as cq
 from cadquery import Vector as V
 
 import geom2d as g2
-from kicad_io import find, f1, xy, xform, layer_of, holes as kc_holes
+from kicad_io import find, f1, xform, layer_of, holes as kc_holes
 
 SRC = os.path.join(os.path.dirname(__file__), '..', 'src')
-MODELS = os.path.join(os.path.dirname(__file__), '..', 'models')
+PARTS_DIR = os.path.join(SRC, 'parts')     # one folder per source: lastblackbox, pololu, adafruit
 
 PCB_T = 1.6          # all NB3 boards (from KiCad general.thickness)
 ACRYLIC_T = 3.0      # from the DXF slot sizes (3.2 mm slots for tabs)
@@ -166,28 +166,10 @@ def fp_nodes(root):
     return out
 
 
-def crtyd_local(node):
-    xs, ys = [], []
-    for l in node:
-        if isinstance(l, list) and l and l[0] in ('fp_line', 'fp_rect', 'fp_poly', 'fp_circle') \
-                and layer_of(l) in ('F.CrtYd', 'B.CrtYd'):
-            if l[0] == 'fp_poly':
-                for p in find(f1(l, 'pts'), 'xy'):
-                    q = xy(p); xs.append(q[0]); ys.append(q[1])
-            else:
-                for k in ('start', 'end', 'center'):
-                    s = f1(l, k)
-                    if s:
-                        q = xy(s); xs.append(q[0]); ys.append(q[1])
-    if not xs:
-        return None
-    return min(xs), min(ys), max(xs), max(ys)
-
-
 def fp_world_rect(fp, local, Tb):
     """local bbox (xmin,ymin,xmax,ymax) in footprint frame -> world axis-aligned rect."""
     x0, y0, x1, y1 = local
-    pts = [xform(p, (fp['x'], fp['y']), fp['rot'], fp['layer'] == 'B.Cu') for p in
+    pts = [xform(p, (fp['x'], fp['y']), fp['rot']) for p in
            [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]]
     wp = [Tb(p) for p in pts]
     xs = [p[0] for p in wp]; ys = [p[1] for p in wp]
@@ -226,33 +208,60 @@ def pin_header(rect, z0, up=True, plastic=2.5, pin_len=6.0, pin=0.64):
     body = box(x0, x1, y0, y1, min(z0, z0 + s * plastic), max(z0, z0 + s * plastic))
     cxm, cym = (x0 + x1) / 2, (y0 + y1) / 2
     ps = []
-    if (x1 - x0) > (y1 - y0):
-        n = int(round((x1 - x0) / 2.54))
-        pts = [(cxm - (n - 1) * 1.27 + i * 2.54, cym + j * 1.27) for i in range(n) for j in (-1, 1)]
-    else:
-        n = int(round((y1 - y0) / 2.54))
-        pts = [(cxm + j * 1.27, cym - (n - 1) * 1.27 + i * 2.54) for i in range(n) for j in (-1, 1)]
+    n = int(round(max(x1 - x0, y1 - y0) / 2.54))    # pins along the long side
+    m = int(round(min(x1 - x0, y1 - y0) / 2.54))    # rows
+    pts = []
+    for i in range(n):
+        for j in range(m):
+            a, c = (i - (n - 1) / 2) * 2.54, (j - (m - 1) / 2) * 2.54
+            pts.append((cxm + a, cym + c) if (x1 - x0) > (y1 - y0) else (cxm + c, cym + a))
     za, zb = z0 + s * plastic, z0 + s * (plastic + pin_len)
     for (px, py) in pts:
         ps.append(box(px - pin / 2, px + pin / 2, py - pin / 2, py + pin / 2, min(za, zb), max(za, zb)))
     return fuse(body, *ps)
 
 
-def aa_holder(rect, z0, h=15.0):
-    """Open AA cell trough (cell omitted)."""
-    x0, y0, x1, y1 = rect
-    b = box(x0, x1, y0, y1, z0, z0 + h)
-    along_x = (x1 - x0) > (y1 - y0)
-    r = 7.4
-    zc = z0 + 1.2 + r
-    if along_x:
-        # contact end walls stay: shorten cut
-        c = cyl(r, (x0 + 2.0, (y0 + y1) / 2, zc), (1, 0, 0), (x1 - x0) - 4.0)
-        top = box(x0 + 2.0, x1 - 2.0, (y0 + y1) / 2 - r, (y0 + y1) / 2 + r, zc, z0 + h + 1)
-    else:
-        c = cyl(r, ((x0 + x1) / 2, y0 + 2.0, zc), (0, 1, 0), (y1 - y0) - 4.0)
-        top = box((x0 + x1) / 2 - r, (x0 + x1) / 2 + r, y0 + 2.0, y1 - 2.0, zc, z0 + h + 1)
-    return cut(b, c, top)
+def horizontal_header(fp, Tb, z0, up=True):
+    """KiCad PinHeader_1x02_P2.54mm_Horizontal, as measured from its model in the
+    power board's KiCad export: 2.54 mm plastic 1.52-4.04 mm from pin 1, pins
+    running to 10.04 mm, 1.27 mm above the board."""
+    s = 1 if up else -1
+    r = fp_world_rect(fp, (1.52, -1.27, 4.04, 3.81), Tb)
+    parts = [box(r[0], r[2], r[1], r[3], *sorted((z0, z0 + s * 2.54)))]
+    zc = z0 + s * 1.27
+    for y in (0.0, 2.54):
+        r = fp_world_rect(fp, (0.0, y - 0.32, 10.04, y + 0.32), Tb)
+        parts.append(box(r[0], r[2], r[1], r[3], zc - 0.32, zc + 0.32))
+    return fuse(*parts)
+
+
+_STEP_CACHE = {}
+
+
+def footprint_model(fp, Tb, z_face):
+    """The footprint's own 3D model (manufacturer STEP in src/parts/lastblackbox), placed as KiCad does.
+
+    KiCad rotates the model about X, then Y, then Z by the negated angles, applies
+    the offset, then the footprint rotation and position. This matches KiCad's STEP
+    exports of the power and charger boards to 0.05 mm. Front-side parts only, on
+    boards placed without rotation (Tb a pure translation).
+    """
+    model = f1(fp['node'], 'model')
+    name = os.path.basename(model[1])
+    off = [float(v) for v in f1(f1(model, 'offset'), 'xyz')[1:4]]
+    rot = [float(v) for v in f1(f1(model, 'rotate'), 'xyz')[1:4]]
+    if name not in _STEP_CACHE:
+        _STEP_CACHE[name] = cq.importers.importStep(os.path.join(PARTS_DIR, 'lastblackbox', name)).val()
+    s = _STEP_CACHE[name]
+    for axis, angle in zip((V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)), rot):
+        s = s.rotate(V(0, 0, 0), axis, -angle)
+    s = s.translate(V(*off)).rotate(V(0, 0, 0), V(0, 0, 1), fp['rot'])
+    # KiCad's 3D frame is (kx, -ky); Tb maps board points to world by translation.
+    tx, ty = Tb((0.0, 0.0))
+    probes = (Tb((1.0, 0.0)), Tb((0.0, 1.0)))
+    assert all(math.isclose(a, b, abs_tol=1e-9) for p, q in zip(probes, ((tx + 1, ty), (tx, ty - 1)))
+               for a, b in zip(p, q)), 'Tb must be a translation'
+    return s.translate(V(fp['x'] + tx, -fp['y'] + ty, z_face))
 
 
 # ------------------------------------------------------------------ big boards
@@ -264,21 +273,24 @@ def body_board():
 
 # generic component placement for the NB3 PCBs ---------------------------------
 COMP_RULES = [
-    # (substring in lib, kind, height)
-    ('Barrel_Jack', 'box', 11.0),
-    ('Switch_SPDT', 'box', 3.5),
-    ('Connector_S4B-PH', 'box', 6.0),
-    ('Connector_B4B-PH', 'box', 6.0),
-    ('CP_EIA-7343', 'box', 2.8),
-    ('L_Bourns_SRN6045', 'box', 4.5),
-    ('Voltage_Regulator_AP64501', 'box', 1.8),
-    ('NiMH_Charger_BQ25172', 'box', 0.8),
-    ('AA_Battery_Holder', 'aa', 15.0),
-    ('PinHeader_1x02_P2.54mm_Vertical', 'hdr', 2.5),
-    ('PinHeader_1x02_P2.54mm_Horizontal', 'box', 2.5),
-    ('Thermistor', 'skip', 0), ('Schottky', 'box', 2.3), ('PMOS', 'skip', 0),
-    ('R_0', 'skip', 0), ('C_0', 'skip', 0), ('LED_0', 'skip', 0), ('Fiducial', 'skip', 0),
-    ('Logo', 'skip', 0), ('MountingHole', 'skip', 0), ('TestPoint', 'skip', 0),
+    # (substring in lib, kind, size). 'model' uses the footprint's own STEP (src/parts/lastblackbox).
+    # The others are KiCad library models (not in the repo), measured from the KiCad
+    # exports of the boards: size = (footprint-local rect, height above the board).
+    ('Barrel_Jack', 'model', None),
+    ('Switch_SPDT', 'model', None),
+    ('Connector_S4B-PH', 'model', None),
+    ('Connector_B4B-PH', 'model', None),
+    ('Voltage_Regulator_AP64501', 'model', None),
+    ('NiMH_Charger_BQ25172', 'model', None),
+    ('Schottky', 'model', None),
+    ('AA_Battery_Holder', 'model', None),
+    ('CP_EIA-7343', 'box', ((-3.65, -2.315, 3.65, 2.315), 3.15)),
+    ('L_Bourns_SRN6045', 'box', ((-3.0, -3.0, 3.0, 3.0), 4.25)),
+    ('PinHeader_1x02_P2.54mm_Vertical', 'hdr', ((-1.27, -1.27, 1.27, 3.81), 2.54)),  # plastic height
+    ('PinHeader_1x02_P2.54mm_Horizontal', 'hhdr', None),
+    ('Thermistor', 'skip', None), ('PMOS', 'skip', None),
+    ('R_0', 'skip', None), ('C_0', 'skip', None), ('LED_0', 'skip', None), ('Fiducial', 'skip', None),
+    ('Logo', 'skip', None), ('MountingHole', 'skip', None), ('TestPoint', 'skip', None),
 ]
 
 
@@ -292,22 +304,24 @@ def board_components(b, Tb, z_face, up=True, skip_refs=(), only_refs=None):
             continue
         lib = fp['lib']
         rule = None
-        for sub, kind, h in COMP_RULES:
+        for sub, kind, size in COMP_RULES:
             if sub in lib:
-                rule = (kind, h); break
+                rule = (kind, size); break
         if rule is None or rule[0] == 'skip':
             continue
-        kind, h = rule
-        loc = crtyd_local(fp['node'])
-        if loc is None:
-            continue
-        rect = fp_world_rect(fp, loc, Tb)
-        x0, y0, x1, y1 = rect
-        if kind == 'box':
-            z0, z1 = (z_face, z_face + h) if up else (z_face - h, z_face)
-            parts.append((fp['ref'], lib, box(x0, x1, y0, y1, z0, z1)))
-        elif kind == 'aa':
-            parts.append((fp['ref'], lib, aa_holder(rect, z_face, h)))
-        elif kind == 'hdr':
-            parts.append((fp['ref'], lib, pin_header(rect, z_face, up)))
+        kind, size = rule
+        if kind == 'model':
+            assert up, "footprint_model handles front-side parts only"
+            parts.append((fp['ref'], lib, footprint_model(fp, Tb, z_face)))
+        elif kind == 'hhdr':
+            parts.append((fp['ref'], lib, horizontal_header(fp, Tb, z_face, up)))
+        else:
+            loc, h = size
+            rect = fp_world_rect(fp, loc, Tb)
+            x0, y0, x1, y1 = rect
+            if kind == 'box':
+                z0, z1 = (z_face, z_face + h) if up else (z_face - h, z_face)
+                parts.append((fp['ref'], lib, box(x0, x1, y0, y1, z0, z1)))
+            elif kind == 'hdr':
+                parts.append((fp['ref'], lib, pin_header(rect, z_face, up, plastic=h)))
     return parts
