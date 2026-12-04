@@ -25,6 +25,8 @@ CAMERA = "Orthographic"
 VIEW = App.Rotation(0.1759199, 0.4247082, 0.8204732, 0.3398511)
 # Empty border around the model (orthographic only), as a fraction of the frame.
 MARGIN = 0.04
+# Share of each color that is lit rather than flat: 0 = flat fill, 1 = fully lit.
+SHADE = 0.25
 
 
 def env_path(name: str) -> Path:
@@ -87,12 +89,16 @@ def render() -> None:
             obj.ViewObject.ShapeColor = rgb("#e6e6e6")
         else:
             obj.ViewObject.ShapeColor = (1.0, 1.0, 1.0)
-        # Flat fills like render.py: the color is self-lit (emissive) and the
-        # light-dependent channels are off, so every face has the same shade.
+        # Nearly flat fills like render.py: most of the color is self-lit
+        # (emissive); SHADE of it is lit, so curved surfaces darken towards
+        # their outline. FreeCAD draws no silhouette lines, and without this a
+        # white sphere or cylinder side vanishes against the white background.
         # ShapeAppearance returns a copy, so the material is assigned back.
         material = obj.ViewObject.ShapeAppearance[0]
-        material.EmissiveColor = obj.ViewObject.ShapeColor[:3]
-        material.DiffuseColor = material.AmbientColor = material.SpecularColor = (0, 0, 0)
+        color = obj.ViewObject.ShapeColor[:3]
+        material.EmissiveColor = tuple((1 - SHADE) * c for c in color)
+        material.DiffuseColor = tuple(SHADE * c for c in color)   # lit face-on: sums to color
+        material.AmbientColor = material.SpecularColor = (0, 0, 0)
         obj.ViewObject.ShapeAppearance = [material]
         obj.ViewObject.LineColor = (0.08, 0.08, 0.08)
         obj.ViewObject.LineWidth = 1.0
