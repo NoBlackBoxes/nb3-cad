@@ -56,18 +56,18 @@ pi_upper = [0, 0, 78, "#666699"] # 20 mm standoffs between Pi and cortex plate, 
 
 # ============== CORTEX PLATE (acrylic) AND WHAT SITS ON IT ==============
 
-cortex       = [0, 0, 104]        # the acrylic plate, up
-cortex_screw = [0, 0, 138]        # short screws through the plate into the upper standoffs
-coral_screw  = [0, 0, 66]         # screws coming UP from under the plate through the Coral
+cortex       = [0, 0, 104, "#fffafa"]        # the acrylic plate, up
+cortex_screw = [0, 0, 120]        # short screws through the plate into the upper standoffs
+coral_screw  = [0, 0, 75]         # screws coming UP from under the plate through the Coral
 coral        = [0, 0, 126]        # Coral USB Accelerator, up
-coral_nut    = [0, 0, 150]        # nuts on top of the Coral, up
+coral_nut    = [0, 0, 130]        # nuts on top of the Coral, up
 
 
 # ============================== CAMERA ==============================
 
-camera_plate     = [0, 0, 128]    # vertical acrylic camera mount standing on the plate, up
-camera_clamp     = [0, 0, 72]     # centre screw coming up from under the cortex plate
-camera_clamp_nut = [0, 0, 110]      # its nut, trapped in the camera plate, up
+camera_plate     = [0, 0, 128, "#fffafa"]    # vertical acrylic camera mount standing on the plate, up
+camera_clamp     = [0, 0, 85]     # centre screw coming up from under the cortex plate
+camera_clamp_nut = [0, 10, 128]      # its nut, trapped in the camera plate, up
 camera           = [0, 34, 128, "#2e8b57"]   # camera board + lens: up AND 34 mm forward (right/down on page)
 camera_screw     = [0, 52, 128]   # its four screws: up AND 52 mm forward (in front of the board)
 camera_nut       = [0, -22, 128]  # nuts behind the camera plate: up AND 22 mm toward the rear
@@ -76,7 +76,7 @@ camera_nut       = [0, -22, 128]  # nuts behind the camera plate: up AND 22 mm t
 # ============================ SPEAKER (front) ============================
 
 spk_nut_bot   = [0, 0, -20]       # nuts under the body, straight down
-spk_bracket   = [0, 0, 34]        # acrylic speaker bracket, up
+spk_bracket   = [0, 0, 34, "#fffafa"]        # acrylic speaker bracket, up
 spk_screw     = [0, 0, 45]        # screws from above through the bracket and body, up
 spk_hexstand  = [0, 14, 34, "#666699"] # hex standoffs pointing forward: up, 14 mm forward
 spk_frame     = [0, 34, 34]       # vertical speaker frame: up, 34 mm forward
@@ -96,18 +96,18 @@ ear_R = [0, 0, 25, "#ffd6a5"]
 
 # ===================== BREADBOARDS AND ARDUINO NANO =====================
 
-halfboard     = [0, 0, 5]        # half-size breadboard, up
+halfboard     = [0, 0, 5, "#fffafa"]        # half-size breadboard, up
 nano          = [0, 0, 15, "#2e8b57"]        # Arduino Nano, up (above the breadboard)
-mini_mid_L    = [0, 0, 14]        # four mini breadboards, up
-mini_mid_R    = [0, 0, 14]
-mini_spinal_L = [0, 0, 14]
-mini_spinal_R = [0, 0, 14]
+mini_mid_L    = [0, 0, 14, "#fffafa"]        # four mini breadboards, up
+mini_mid_R    = [0, 0, 14, "#fffafa"]
+mini_spinal_L = [0, 0, 14, "#fffafa"]
+mini_spinal_R = [0, 0, 14, "#fffafa"]
 
 
 # ============================== BALL CASTER ==============================
 
 caster_nut    = [0, 0, 14]        # #2-56 nuts on top of the body, up
-caster_spacer = [0, 0, -16]       # stack of three 3 mm acrylic spacers under the body, down
+caster_spacer = [0, 0, -16, "#fffafa"]       # stack of three 3 mm acrylic spacers under the body, down
 caster_body   = [0, 0, -34]       # Pololu caster housing, down
 caster_screw  = [0, 0, -70]       # #2-56 screws, inserted from inside the housing: below it
 caster_ball   = [0, 0, -75]       # the ball, down (lowest)
@@ -119,7 +119,7 @@ caster_ball   = [0, 0, -75]       # the ball, down (lowest)
 
 servo_R            = [0, 0, -15, "#8c92ac"] # servo, straight down
 servo_standoff_R   = [0, 0, -15, "#666699"] # 12.1 mm female-female standoffs beside the servo
-servo_strap_R      = [0, 0, -25]  # acrylic strap under the servo, straight down
+servo_strap_R      = [0, 0, -25, "#fffafa"]  # acrylic strap under the servo, straight down
 strap_screw_R      = [0, 0, -35]  # short screws entering the standoffs from below
 strap_screw_top_R  = [0, 0, 9]   # short screws entering the standoffs through the body
 wheel_R            = [45, 0, -15, "#353839"] # wheel slides out on the axle line

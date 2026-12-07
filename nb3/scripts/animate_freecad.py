@@ -25,8 +25,10 @@ CAMERA = "Orthographic"
 VIEW = App.Rotation(0.1759199, 0.4247082, 0.8204732, 0.3398511)
 # Empty border around the model (orthographic only), as a fraction of the frame.
 MARGIN = 0.04
-# Share of each color that is lit rather than flat: 0 = flat fill, 1 = fully lit.
-SHADE = 0.25
+# Outline strength of curved parts: how much darker a curved surface gets towards
+# its edge than a flat face. 0 = none (curved outlines vanish), 1 = strongest.
+# Flat faces always keep their exact color.
+SHADE = 0.8
 
 
 def env_path(name: str) -> Path:
@@ -40,6 +42,22 @@ def rgb(value: str) -> tuple[float, float, float]:
 
 def smoothstep(value: float) -> float:
     return value * value * (3.0 - 2.0 * value)
+
+
+def face_light() -> float:
+    """Light a flat face gets from FreeCAD's headlight in this view (0..1).
+
+    The headlight shines along the view, so a face gets the headlight's strength
+    (from FreeCAD's preferences) times the cosine of its angle to the view. The
+    cosine is averaged over top, front and side faces (all 0.577 when isometric).
+    """
+    prefs = App.ParamGet("User parameter:BaseApp/Preferences/View")
+    packed = prefs.GetUnsigned("HeadlightColor", 0xFFFFFFFF)          # 0xRRGGBBAA
+    color = sum((packed >> shift) & 0xFF for shift in (24, 16, 8)) / (3 * 255)
+    intensity = prefs.GetInt("HeadlightIntensity", 100) / 100
+    view = VIEW.multVec(App.Vector(0, 0, -1))
+    cosine = (abs(view.x) + abs(view.y) + abs(view.z)) / 3
+    return intensity * color * cosine
 
 
 def camera(kind: str, extra: str = "") -> str:
@@ -74,6 +92,7 @@ def render() -> None:
         rows = [row for row in csv.DictReader(stream) if row["enabled"] == "True"]
 
     board_groups = {row["group"] for row in rows if row["kind"] == "board"}
+    flat_light = face_light()
     document = App.newDocument("NB3Animation")
     objects = []
     for index, row in enumerate(rows):
@@ -89,15 +108,15 @@ def render() -> None:
             obj.ViewObject.ShapeColor = rgb("#e6e6e6")
         else:
             obj.ViewObject.ShapeColor = (1.0, 1.0, 1.0)
-        # Nearly flat fills like render.py: most of the color is self-lit
-        # (emissive); SHADE of it is lit, so curved surfaces darken towards
-        # their outline. FreeCAD draws no silhouette lines, and without this a
-        # white sphere or cylinder side vanishes against the white background.
+        # Nearly flat fills like render.py. FreeCAD draws no silhouette lines,
+        # so a little lighting (SHADE) darkens curved surfaces towards their
+        # outline; otherwise a white sphere vanishes on the white background.
+        # The self-lit (emissive) part tops flat faces up to their exact color.
         # ShapeAppearance returns a copy, so the material is assigned back.
         material = obj.ViewObject.ShapeAppearance[0]
         color = obj.ViewObject.ShapeColor[:3]
-        material.EmissiveColor = tuple((1 - SHADE) * c for c in color)
-        material.DiffuseColor = tuple(SHADE * c for c in color)   # lit face-on: sums to color
+        material.EmissiveColor = tuple((1 - SHADE * flat_light) * c for c in color)
+        material.DiffuseColor = tuple(SHADE * c for c in color)
         material.AmbientColor = material.SpecularColor = (0, 0, 0)
         obj.ViewObject.ShapeAppearance = [material]
         obj.ViewObject.LineColor = (0.08, 0.08, 0.08)
