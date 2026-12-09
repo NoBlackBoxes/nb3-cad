@@ -3,6 +3,7 @@
 # Each line is   group = [dx, dy, dz]   : how far that group is moved away from its assembled
 # position, in millimetres. [0, 0, 0] means "stays where it is assembled".
 # Add a quoted color as an optional fourth value: [dx, dy, dz, "#RRGGBB"].
+# This overrides the physical group color in assembly.toml for this view only.
 # For PCB groups it colors only the visible PCB top. For other groups it colors
 # the complete visible object. Uncolored PCB tops retain light gray.
 #
@@ -14,6 +15,7 @@
 # dx / dy are used only where a part has to slide sideways to come off (wheels, speaker, camera).
 #
 # COMMENT OUT a line (put # in front) to leave that group out of the SVG, PNG and exploded STEP.
+# Lines for optional parts that assembly.toml does not build (e.g. the charger) are ignored.
 
 [groups]
 
@@ -23,35 +25,34 @@ body = [0, 0, 0]                  # main PCB: the reference everything else is m
 
 
 # ===================== UNDERSIDE: BATTERY-HOLDER BOARD (charger) =====================
-# Big 65 x 150 mm board with the AA holders, hanging below the body. Omitted in this layout.
-# If you enable the charger, comment out pi_screw_bot_rear: the charger's rear standoffs
-# take the place of those two screws.
+# Big 65 x 150 mm board with the AA holders, hanging below the body. Optional: these
+# lines apply only when the charger block in assembly.toml is enabled.
 
-# charger       = [0, 0, -52]     # the board, straight down
-# chg_standoff  = [0, 0, -28, "#666699"] # four 20 mm standoffs (rear two male-female, studs up into the Pi standoffs), straight down
-# chg_screw     = [0, 0, -80]     # short screws entering from underneath the charger, straight down
-# chg_screw_top = [0, 0, 14]      # short screws on top of the body (front holes only), up
+charger       = [0, 0, -52]     # the board, straight down
+chg_standoff  = [0, 0, -28, "#666699"] # four 20 mm standoffs (rear two male-female, studs up into the Pi standoffs), straight down
+chg_screw     = [0, 0, -80]     # short screws entering from underneath the charger, straight down
+chg_screw_top = [0, 0, 14]      # short screws on top of the body (front holes only), up
 
 
 # =================== SCREWS ENTERING FROM UNDER THE BODY ===================
 
 pi_screw_bot  = [0, 0, -28]       # hold the two front lower Pi standoffs, straight down
-pi_screw_bot_rear = [0, 0, -28]   # the two rear ones; omit when the charger is enabled
+pi_screw_bot_rear = [0, 0, -28]   # the two rear ones (not built when the charger is fitted)
 pwr_screw_bot = [0, 0, -28]       # hold the power-board standoffs, straight down
 
 
 # ============ POWER BOARD (small buck converter under the Pi) ============
 
-pwr_standoff  = [0, 0, 14, "#666699"] # four 7 mm standoffs standing on the body, up
-power         = [0, 0, 35, "#ffd6a5"] # the board itself, up
+pwr_standoff  = [0, 0, 14] # four 7 mm standoffs standing on the body, up
+power         = [0, 0, 35] # the board itself, up
 pwr_nut_top   = [0, 0, 46]        # nuts on the male studs above the board, up
 
 
 # ============================ RASPBERRY PI STACK ============================
 
-pi_lower = [0, 0, 14, "#666699"] # 20 mm standoffs between body and Pi, up
-pi       = [0, 0, 60, "#2e8b57"] # Raspberry Pi 4, up
-pi_upper = [0, 0, 78, "#666699"] # 20 mm standoffs between Pi and cortex plate, up
+pi_lower = [0, 0, 14] # 20 mm standoffs between body and Pi, up
+pi       = [0, 0, 60] # Raspberry Pi 4, up
+pi_upper = [0, 0, 78] # 20 mm standoffs between Pi and cortex plate, up
 
 
 # ============== CORTEX PLATE (acrylic) AND WHAT SITS ON IT ==============
@@ -68,7 +69,7 @@ coral_nut    = [0, 0, 130]        # nuts on top of the Coral, up
 camera_plate     = [0, 0, 128, "#fffafa"]    # vertical acrylic camera mount standing on the plate, up
 camera_clamp     = [0, 0, 85]     # centre screw coming up from under the cortex plate
 camera_clamp_nut = [0, 10, 128]      # its nut, trapped in the camera plate, up
-camera           = [0, 34, 128, "#2e8b57"]   # camera board + lens: up AND 34 mm forward (right/down on page)
+camera           = [0, 34, 128]   # camera board + lens: up AND 34 mm forward (right/down on page)
 camera_screw     = [0, 52, 128]   # its four screws: up AND 52 mm forward (in front of the board)
 camera_nut       = [0, -22, 128]  # nuts behind the camera plate: up AND 22 mm toward the rear
 
@@ -78,9 +79,9 @@ camera_nut       = [0, -22, 128]  # nuts behind the camera plate: up AND 22 mm t
 spk_nut_bot   = [0, 0, -20]       # nuts under the body, straight down
 spk_bracket   = [0, 0, 34, "#fffafa"]        # acrylic speaker bracket, up
 spk_screw     = [0, 0, 45]        # screws from above through the bracket and body, up
-spk_hexstand  = [0, 14, 34, "#666699"] # hex standoffs pointing forward: up, 14 mm forward
+spk_hexstand  = [0, 14, 34] # hex standoffs pointing forward: up, 14 mm forward
 spk_frame     = [0, 34, 34]       # vertical speaker frame: up, 34 mm forward
-speaker       = [0, 62, 34, "#696969"]       # the speaker: up, 62 mm forward (furthest out)
+speaker       = [0, 62, 34]       # the speaker: up, 62 mm forward (furthest out)
 spk_hexscrew  = [0, 48, 34]       # short screws through the frame into the female ends
 spk_square_nut = [0, 0, 45]      # captive square nuts in the bracket T-slots
 spk_mount_screw = [0, 78, 34]     # speaker mounting screws, in front of the speaker
@@ -89,15 +90,15 @@ spk_mount_nut   = [0, 14, 34]     # speaker mounting nuts, behind the frame
 
 # =================== SMALL BOARDS PLUGGED INTO THE BODY ===================
 
-mouth = [0, 0, 33, "#ffd6a5"]                # lifted straight up
-ear_L = [0, 0, 0, "#ffd6a5"]
-ear_R = [0, 0, 25, "#ffd6a5"]
+mouth = [0, 0, 33]                # lifted straight up
+ear_L = [0, 0, 0]
+ear_R = [0, 0, 25]
 
 
 # ===================== BREADBOARDS AND ARDUINO NANO =====================
 
 halfboard     = [0, 0, 5, "#fffafa"]        # half-size breadboard, up
-nano          = [0, 0, 15, "#2e8b57"]        # Arduino Nano, up (above the breadboard)
+nano          = [0, 0, 15]        # Arduino Nano, up (above the breadboard)
 mini_mid_L    = [0, 0, 14, "#fffafa"]        # four mini breadboards, up
 mini_mid_R    = [0, 0, 14, "#fffafa"]
 mini_spinal_L = [0, 0, 14, "#fffafa"]
@@ -117,12 +118,12 @@ caster_ball   = [0, 0, -75]       # the ball, down (lowest)
 # Rule: servo, standoffs, strap and lower screws go STRAIGHT DOWN (dx = dy = 0).
 #       The wheel only slides OUT along X (dx) and keeps the servo's dz, so it stays on the axle line.
 
-servo_R            = [0, 0, -15, "#8c92ac"] # servo, straight down
-servo_standoff_R   = [0, 0, -15, "#666699"] # 12.1 mm female-female standoffs beside the servo
+servo_R            = [0, 0, -15] # servo, straight down
+servo_standoff_R   = [0, 0, -15] # 12.1 mm female-female standoffs beside the servo
 servo_strap_R      = [0, 0, -25, "#fffafa"]  # acrylic strap under the servo, straight down
 strap_screw_R      = [0, 0, -35]  # short screws entering the standoffs from below
 strap_screw_top_R  = [0, 0, 9]   # short screws entering the standoffs through the body
-wheel_R            = [45, 0, -15, "#353839"] # wheel slides out on the axle line
+wheel_R            = [45, 0, -15] # wheel slides out on the axle line
 wheel_screw_R      = [60, 0, -15] # wheel screw farther out on the same axle line
 
 
@@ -131,10 +132,10 @@ wheel_screw_R      = [60, 0, -15] # wheel screw farther out on the same axle lin
 # mirrored: dx is NEGATIVE for the wheel, and use the same dz as the +X side so both wheels
 # stay on one axle line.
 
-servo_L            = [0, 0, 0, "#8c92ac"]
-servo_standoff_L   = [0, 0, 0, "#666699"]
+servo_L            = [0, 0, 0]
+servo_standoff_L   = [0, 0, 0]
 servo_strap_L      = [0, 0, 0]
 strap_screw_L      = [0, 0, 0]
 strap_screw_top_L  = [0, 0, 0]
-wheel_L            = [0, 0, 0, "#353839"]
+wheel_L            = [0, 0, 0]
 wheel_screw_L      = [0, 0, 0]

@@ -8,7 +8,6 @@ def tokenize(s):
 
 def parse(s):
     toks = tokenize(s)
-    pos = 0
     stack = [[]]
     for t in toks:
         if t == '(':
@@ -101,10 +100,7 @@ def holes(root):
             if not dr:
                 continue
             vals = [v for v in dr[1:] if re.match(r'^-?[\d.]+$', v)]
-            if 'oval' in dr:
-                d = float(vals[0])
-            else:
-                d = float(vals[0])
+            d = float(vals[0])      # oval drills: the first value is the width
             pa = f1(p, 'at')
             pt = xform((float(pa[1]), float(pa[2])), pos, rot)
             out.append((pt[0], pt[1], d, p[2] == 'thru_hole', ref))

@@ -23,7 +23,8 @@ from shapely.geometry import Point, Polygon
 from shapely.validation import make_valid
 from shapely.ops import unary_union
 import assemble as A
-from layout import LAYOUT_NAMES, LAYOUTS, LayoutError, load_layout, report_layout
+from assembly_config import load_assembly_config
+from layout import LAYOUT_NAMES, LayoutError, load_named_layout, report_layout
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'out')
 os.makedirs(OUT, exist_ok=True)
@@ -34,6 +35,7 @@ PCB_PLANE_EPS = 0.05             # Ignore blockers no more than this far above a
 PCB_SURFACE_HEAL = 0.01          # Close hairline gaps in tessellated PCB surfaces.
 OBJECT_OUTLINE_WIDTH = 1.05      # Medium stroke for each visible object boundary.
 OBJECT_OUTLINE_TOLERANCE = 0.12  # Match HLR edges to tessellated object boundaries.
+LINE_TOLERANCE = 0.5             # Fasteners this close across their axis share an alignment line.
 
 def select(parts, groups):
     """Keep only parts whose assembly group is enabled by the layout."""
@@ -420,18 +422,22 @@ def alignment_stacks(items):
         and not p.name.startswith('wheel_screw_')
     ]
     # axis of each fastener from its bounding box (longest dimension)
-    lines = {}
+    lines = []      # (axis, transverse position, members)
     for p, sh, d in fast:
         b = sh.BoundingBox()
         ext = np.array([b.xlen, b.ylen, b.zlen])
         ax = int(np.argmax(ext))
         c = np.array([(b.xmin + b.xmax) / 2, (b.ymin + b.ymax) / 2, (b.zmin + b.zmax) / 2])
         # original (unexploded) coordinates of the line: subtract explode offset on the transverse axes
-        orig = c - np.array(d)
-        key = (ax, tuple(np.round(np.delete(orig, ax), 0)))
-        lines.setdefault(key, []).append((p, sh, d, ax))
-    for key, members in lines.items():
-        ax = key[0]
+        across = np.delete(c - np.array(d), ax)
+        # Same line if within LINE_TOLERANCE across it. Rounding instead would split
+        # fasteners at exact .5 mm positions on floating-point noise.
+        line = next((l for l in lines if l[0] == ax and np.abs(l[1] - across).max() <= LINE_TOLERANCE), None)
+        if line is None:
+            line = (ax, across, [])
+            lines.append(line)
+        line[2].append((p, sh, d, ax))
+    for ax, _, members in lines:
         # axis position in exploded space for each member, then connect members sorted along the axis
         ents = []
         for p, sh, d, _ in members:
@@ -472,15 +478,18 @@ def png_filename(layout_name, resolution):
 
 
 # ---------------------------------------------------------------- main
-def main(png_px, layout_path):
-    parts = A.build_all()
+def main(png_px, layout_name):
+    config = load_assembly_config()
+    parts = A.build_all(config)
     try:
-        selected_layout = load_layout(layout_path, (part.group for part in parts))
+        selected_layout = load_named_layout(
+            layout_name, (part.group for part in parts), config.colors
+        )
     except LayoutError as exc:
         raise SystemExit(f'Layout error: {exc}') from exc
     report_layout(selected_layout)
     items = exploded(parts, selected_layout.groups)
-    stem = output_stem(selected_layout.path.stem)
+    stem = output_stem(selected_layout.name)
     # STEP for the selected layout (named and editable)
     asm = cq.Assembly(name=stem)
     for p, sh, d in items:
@@ -581,7 +590,7 @@ def main(png_px, layout_path):
     open(svg_path, 'w').write('\n'.join(svg))
     import cairosvg
     png_path = os.path.join(
-        OUT, png_filename(selected_layout.path.stem, png_px)
+        OUT, png_filename(selected_layout.name, png_px)
     )
     cairosvg.svg2png(url=svg_path, write_to=png_path, output_width=png_px, background_color='white')
     print('done', Wd, Ht)
@@ -592,4 +601,4 @@ if __name__ == '__main__':
     parser.add_argument('resolution', nargs='?', type=int, default=7000)
     parser.add_argument('--layout', choices=LAYOUT_NAMES, default='exploded')
     args = parser.parse_args()
-    main(args.resolution, LAYOUTS[args.layout])
+    main(args.resolution, args.layout)

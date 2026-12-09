@@ -48,17 +48,18 @@ Check the upstream repository for updates.
 
 - `halfsize_breadboard.step`: "64 Halfsize Breadboard", used for the centre
   breadboard exterior. The standard 400 socket pockets are added procedurally
-  in `scripts/assemble.py`.
+  in `scripts/subassemblies/breadboards.py`.
 
 ### `pololu/`
 From [Pololu](https://www.pololu.com/product/955):
 
 - `pololu-ball-caster-with-0-750in-metal-ball.step`: Ball Caster with 3/4″
   Metal Ball (#955). The STEP fuses the ball into the housing;
-  `scripts/assemble.py` splits them. Dimension drawing:
+  `scripts/subassemblies/caster.py` splits them. Dimension drawing:
   https://www.pololu.com/file/0J1640/pololu-ball-caster-with-0-750in-metal-ball.pdf
 - `pololu-micro-servo-wheel-60x8mm-black.step`: 60 × 8 mm micro servo wheel,
-  used for both drive wheels. Seated with the servo spline seated, its hub
+  used for both drive wheels. The two placements are defined in
+  `assembly.toml`; each is seated with the servo spline inserted and its hub
   resting on the boss.
 - `FT90R.pdf`: FEETECH FT90R servo datasheet. The servo is reconstructed
   (below) from its dimensions; the boss/spline split of the 4.3 mm output is
@@ -74,7 +75,7 @@ Ball caster mounting: three stacked 3 mm `spacer` discs (the robot uses 3-5)
 and 1″ #2-56 screws.
 
 ## Not modelled
-Batteries, wires, cables, black brass-ended posts, eyes and hindbrain boards (not on the robot yet; see `src/`), camera board PCB file (empty).
+Batteries, wires, cables, black brass-ended posts, eyes and hindbrain boards (not on the robot yet; see `src/`), camera board PCB (no design file).
 
 ## Regenerate
 From the repository root, run `uv run nb3 build`. Outputs are written to `nb3/out/`.
