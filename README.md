@@ -84,7 +84,7 @@ uv run nb3 animate --format gif --duration 5 --resolution 1600
 ```
 
 The command exports the individual parts, briefly opens FreeCAD to render a
-fixed perspective view as temporary PNG frames, then uses FFmpeg to encode
+fixed orthographic view as temporary PNG frames, then uses FFmpeg to encode
 `NB3_exploded_animation_<resolution>.mp4` or `.gif` under `nb3/out/`. The
 temporary frames are removed automatically. Animation resolutions must be even.
 
