@@ -6,7 +6,7 @@
 >
 > **Read first:** [CAD basics](cad-basics.md).
 >
-> **Next:** [Architecture](architecture.md) or the practical [adding-parts guide](adding-parts.md).
+> **Next:** [Architecture](architecture.md) or the [adding-parts guide](adding-parts.md).
 
 This contract applies equally to imported STEP instances and Python-generated
 subassemblies.

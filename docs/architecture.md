@@ -59,8 +59,8 @@ configured STEP instances ─┐
 generated subassemblies ───┘
 ```
 
-Imported parts are simple to add and reuse. Generated subassemblies remain
-valuable where geometry is derived from KiCad/DXF, repeated from mounting
+Configured STEP instances can reuse one normalized model. Generated
+subassemblies handle geometry derived from KiCad/DXF, repeated from mounting
 holes, or tailored to NB3. Once constructed, renderers do not need to know
 which path produced a part.
 

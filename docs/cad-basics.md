@@ -112,6 +112,15 @@ Both configured STEP instances and generated subassemblies become the same
 small `Part` record: a name, CadQuery shape, group, and kind. Everything after
 assembly can therefore treat them alike.
 
+The owner of a part's placement determines its route. A standalone vendor model
+is placed by `assembly.toml`; a PCB-mounted vendor model is placed by its KiCad
+footprint; a STEP that must be cut or split is handled by a generated
+subassembly; and repeated fasteners remain parametric. A complete board STEP
+exported by this project is a useful exchange file, but it is generated output,
+not a replacement for the KiCad and Python sources that created it. The
+[adding-parts decision table](adding-parts.md#choose-an-integration-route)
+summarizes these routes.
+
 [^cadquery-brep]: [CadQuery: 3D B-rep topology concepts](https://cadquery.readthedocs.io/en/latest/primer.html)
 [^step-iso]: [ISO 10303 catalogue](https://www.iso.org/committee/54158/x/catalogue/p/1/u/0/w/0/d/0)
 [^nifti]: [NIfTI-1 data format](https://nifti.nimh.nih.gov/nifti-1/index.html)

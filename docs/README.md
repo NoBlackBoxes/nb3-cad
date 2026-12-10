@@ -18,7 +18,7 @@ should read them in this order:
    anchors, rotations, and transform order.
 3. [Architecture](architecture.md) — how sources, configuration, Python, layouts,
    renderers, and outputs fit together.
-4. [Adding parts](adding-parts.md) — the practical workflow for a new STEP model
+4. [Adding parts](adding-parts.md) — the workflow for a new STEP model
    or generated subassembly.
 5. [Rendering](rendering.md) — projection, hidden lines, surfaces, FreeCAD
    shading, animation, and why the project has two rendering paths.

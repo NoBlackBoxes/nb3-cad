@@ -1,6 +1,7 @@
 # Adding parts
 
-> **Purpose:** Add a new model without tracing the whole codebase.
+> **Purpose:** Explain the supported ways to add a model and how to choose
+> among them.
 >
 > **Assumes:** Familiarity with the NB3 [coordinate contract](coordinate-system.md).
 >
@@ -9,14 +10,33 @@
 > **Next:** [Architecture](architecture.md) when the part needs generated
 > geometry, or [development](development.md) for tests and maintenance.
 
-Use the simplest suitable path:
+## Choose an integration route
 
-- **Existing STEP model:** configure a model and one or more instances in TOML.
-- **Simple missing shape:** consider a small generated subassembly.
-- **Geometry derived from KiCad, DXF, or mounting holes:** keep that derivation
-  in a generated subassembly rather than copying many coordinates into TOML.
+Having a STEP file does not automatically mean the part belongs in
+`assembly.toml`. Use the system that already owns its physical placement:
 
-This guide starts with the common STEP case.
+| Part situation | Route | Why |
+| --- | --- | --- |
+| Standalone, unchanged commercial STEP model | Add a model and instances to `assembly.toml` | Its mounting position belongs to the robot assembly; wheels follow this route. |
+| Commercial component mounted by a PCB footprint | Select its STEP through `parts.py`; let the KiCad footprint supply position and rotation | Copying footprint coordinates into TOML would duplicate the board design and allow it to drift. |
+| PCB outline, holes, and footprint population | Generate the board subassembly from its KiCad source | KiCad remains authoritative for the board. |
+| STEP model that must be cut, modified, or split into separately moving pieces | Import and transform it inside the relevant subassembly builder | The half-size breadboard and caster follow this route. |
+| Repeated screws, nuts, standoffs, or spacers derived from mounting holes | Use the parametric helpers in `parts.py` from the owning subassembly | This is smaller and more maintainable than importing or listing every fastener. |
+| Complete board or subassembly STEP produced by this project | Treat it as an output for exchange, not as an input source | Reimporting it would replace live KiCad/Python derivation with a frozen generated snapshot. |
+
+A simple missing shape can also be generated directly when maintaining a
+parametric model is clearer than sourcing an external file.
+
+The rest of this guide covers the first route: a standalone STEP model whose
+position is not already defined by KiCad or another source design.
+
+### PCB-mounted commercial models
+
+Commercial STEP models used by KiCad footprints live under their source folder
+in `nb3/src/parts/`. `COMP_RULES` and `footprint_model()` in `parts.py` select
+the appropriate model, while the KiCad footprint supplies its board-relative
+position and rotation. Add a new rule there rather than creating a manual
+`[instances.*]` entry for every fitted component.
 
 ## 1. Store and document the source
 

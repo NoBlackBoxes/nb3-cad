@@ -1,4 +1,4 @@
-# Rendering 101: the NB3 outputs
+# Rendering the NB3 outputs
 
 > **Purpose:** Explain how the 3D assembly becomes static illustrations and an
 > animation, including the controls and trade-offs of each renderer.

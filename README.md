@@ -80,7 +80,7 @@ layout then controls which groups appear and how far they move for the drawing.
 The [architecture guide](docs/architecture.md) contains the complete process
 diagrams and explains which script owns each step.
 
-## Add a STEP part in five minutes
+## Adding a standalone STEP part
 
 1. Copy the STEP file into a source-specific folder under `nb3/src/parts/`.
 2. Add one `[models.<name>]` entry to `nb3/assembly.toml` to normalize its
@@ -92,8 +92,9 @@ diagrams and explains which script owns each step.
 
 A STEP file contains CAD geometry in the coordinate frame chosen by its author;
 it usually does **not** know where it mounts in NB3. The model and instance
-entries supply that missing meaning. Follow the worked
-[adding-parts guide](docs/adding-parts.md) before importing a real model.
+entries supply that missing meaning for a standalone part. PCB-mounted,
+modified, and generated parts follow different routes; use the decision table
+in the [adding-parts guide](docs/adding-parts.md) before importing a real model.
 
 ## Documentation
 

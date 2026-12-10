@@ -108,4 +108,5 @@ def holes(root):
 
 
 def load(path):
-    return parse(open(path).read())
+    with open(path, encoding="utf-8") as stream:
+        return parse(stream.read())
