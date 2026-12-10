@@ -1,4 +1,4 @@
-"""Load and validate the exploded-view layout."""
+"""Load and validate exploded or assembled output layouts."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from typing import Iterable
 
 LAYOUTS_DIR = Path(__file__).resolve().parent.parent / "layouts"
 LAYOUT_NAMES = ("exploded", "assembled")
-LAYOUTS = {name: LAYOUTS_DIR / f"{name}.toml" for name in LAYOUT_NAMES}
+EXPLODED_LAYOUT = LAYOUTS_DIR / "exploded.toml"
 
 
 class LayoutError(ValueError):
@@ -21,13 +21,21 @@ class LayoutError(ValueError):
 
 @dataclass(frozen=True)
 class Layout:
-    path: Path
+    name: str
+    path: Path | None
     groups: dict[str, tuple[float, float, float]]
     colors: dict[str, str]
     omitted_groups: tuple[str, ...]
+    # Configured groups the assembly does not build, e.g. optional parts
+    # commented out in assembly.toml. Skipped, and reported in case of typos.
+    ignored_groups: tuple[str, ...] = ()
 
 
-def load_layout(path: str | Path, known_groups: Iterable[str]) -> Layout:
+def load_layout(
+    path: str | Path,
+    known_groups: Iterable[str],
+    base_colors: dict[str, str] | None = None,
+) -> Layout:
     """Read a layout and validate it against the assembly's group names."""
 
     layout_path = Path(path).expanduser().resolve()
@@ -52,7 +60,7 @@ def load_layout(path: str | Path, known_groups: Iterable[str]) -> Layout:
         raise LayoutError(f"Layout must enable at least one group: {layout_path}")
 
     groups: dict[str, tuple[float, float, float]] = {}
-    colors: dict[str, str] = {}
+    colors = dict(base_colors or {})
     for name, raw_group in raw_groups.items():
         if not isinstance(raw_group, list) or len(raw_group) not in (3, 4):
             raise LayoutError(
@@ -78,23 +86,46 @@ def load_layout(path: str | Path, known_groups: Iterable[str]) -> Layout:
             colors[name] = color.lower()
 
     known = set(known_groups)
-    unknown = sorted(set(groups) - known)
-    if unknown:
-        raise LayoutError(
-            "Layout group(s) match no assembly group: " + ", ".join(unknown)
-        )
-
+    ignored = tuple(sorted((set(groups) | set(colors)) - known))
     return Layout(
+        name=layout_path.stem,
         path=layout_path,
-        groups=groups,
-        colors=colors,
+        groups={name: offset for name, offset in groups.items() if name in known},
+        colors={name: color for name, color in colors.items() if name in known},
         omitted_groups=tuple(sorted(known - set(groups))),
+        ignored_groups=ignored,
+    )
+
+
+def load_named_layout(
+    name: str,
+    known_groups: Iterable[str],
+    base_colors: dict[str, str] | None = None,
+) -> Layout:
+    """Load the exploded layout or synthesize the assembled layout."""
+
+    if name not in LAYOUT_NAMES:
+        raise LayoutError(f"Unknown layout: {name}")
+    known = set(known_groups)
+    colors = dict(base_colors or {})
+    if name == "exploded":
+        return load_layout(EXPLODED_LAYOUT, known, colors)
+    return Layout(
+        name="assembled",
+        path=None,
+        groups={group: (0.0, 0.0, 0.0) for group in sorted(known)},
+        colors={group: color for group, color in colors.items() if group in known},
+        omitted_groups=(),
+        ignored_groups=tuple(sorted(set(colors) - known)),
     )
 
 
 def report_layout(layout: Layout) -> None:
     """Print the selected layout and any intentionally omitted groups."""
 
-    print(f"Layout: {layout.path}")
+    source = layout.path if layout.path is not None else "assembled (assembly.toml)"
+    print(f"Layout: {source}")
     if layout.omitted_groups:
         print("Omitted assembly groups:", ", ".join(layout.omitted_groups))
+    if layout.ignored_groups:
+        print("Not built, so ignored (check for typos):", ", ".join(layout.ignored_groups))

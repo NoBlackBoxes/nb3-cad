@@ -8,10 +8,15 @@ import unittest
 SCRIPTS = Path(__file__).resolve().parents[1] / "nb3" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
-from parts import male_female_standoff, nut, screw, square_nut  # noqa: E402
+from parts import CX, CY0, W, male_female_standoff, nut, screw, square_nut  # noqa: E402
 
 
 class PartsTests(unittest.TestCase):
+    def test_world_frame_uses_right_forward_up_convention(self):
+        self.assertEqual(W(CX, CY0), (0.0, 0.0))
+        self.assertEqual(W(CX + 1.0, CY0), (1.0, 0.0))
+        self.assertEqual(W(CX, CY0 - 1.0), (0.0, 1.0))
+
     def test_square_nut_fits_camera_mount_capture_slot(self):
         nut = square_nut((0, 0, 0), (0, 0, 1))
         bounds = nut.BoundingBox()

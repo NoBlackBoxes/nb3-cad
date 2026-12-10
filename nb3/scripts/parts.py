@@ -176,14 +176,11 @@ def fp_world_rect(fp, local, Tb):
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def smd_socket(rect, z0, up=True, h=8.5):
-    """Black female socket body with square pin pockets."""
+def smd_socket(rect, z0, h=8.5):
+    """Black female socket body standing on z0, with square pin pockets on top."""
     x0, y0, x1, y1 = rect
-    z1 = z0 + h if up else z0 - h
-    zz0, zz1 = min(z0, z1), max(z0, z1)
-    body = box(x0, x1, y0, y1, zz0, zz1)
-    # square pin pockets on the free face
-    ztop = zz1 if up else zz0
+    body = box(x0, x1, y0, y1, z0, z0 + h)
+    ztop = z0 + h
     pk = []
     cxm, cym = (x0 + x1) / 2, (y0 + y1) / 2
     if (x1 - x0) > (y1 - y0):   # rows along x
@@ -191,13 +188,13 @@ def smd_socket(rect, z0, up=True, h=8.5):
         for i in range(n):
             for j in (-1, 1):
                 px = cxm - (n - 1) * 1.27 + i * 2.54; py = cym + j * 1.27
-                pk.append(box(px - 0.5, px + 0.5, py - 0.5, py + 0.5, ztop - 1.2 if up else ztop, ztop if up else ztop + 1.2))
+                pk.append(box(px - 0.5, px + 0.5, py - 0.5, py + 0.5, ztop - 1.2, ztop))
     else:
         n = int(round((y1 - y0) / 2.54))
         for i in range(n):
             for j in (-1, 1):
                 py = cym - (n - 1) * 1.27 + i * 2.54; px = cxm + j * 1.27
-                pk.append(box(px - 0.5, px + 0.5, py - 0.5, py + 0.5, ztop - 1.2 if up else ztop, ztop if up else ztop + 1.2))
+                pk.append(box(px - 0.5, px + 0.5, py - 0.5, py + 0.5, ztop - 1.2, ztop))
     return cut(body, *pk)
 
 
@@ -221,14 +218,13 @@ def pin_header(rect, z0, up=True, plastic=2.5, pin_len=6.0, pin=0.64):
     return fuse(body, *ps)
 
 
-def horizontal_header(fp, Tb, z0, up=True):
-    """KiCad PinHeader_1x02_P2.54mm_Horizontal, as measured from its model in the
-    power board's KiCad export: 2.54 mm plastic 1.52-4.04 mm from pin 1, pins
-    running to 10.04 mm, 1.27 mm above the board."""
-    s = 1 if up else -1
+def horizontal_header(fp, Tb, z0):
+    """KiCad PinHeader_1x02_P2.54mm_Horizontal on a board face at z0, as measured
+    from its model in the power board's KiCad export: 2.54 mm plastic 1.52-4.04 mm
+    from pin 1, pins running to 10.04 mm, 1.27 mm above the board."""
     r = fp_world_rect(fp, (1.52, -1.27, 4.04, 3.81), Tb)
-    parts = [box(r[0], r[2], r[1], r[3], *sorted((z0, z0 + s * 2.54)))]
-    zc = z0 + s * 1.27
+    parts = [box(r[0], r[2], r[1], r[3], z0, z0 + 2.54)]
+    zc = z0 + 1.27
     for y in (0.0, 2.54):
         r = fp_world_rect(fp, (0.0, y - 0.32, 10.04, y + 0.32), Tb)
         parts.append(box(r[0], r[2], r[1], r[3], zc - 0.32, zc + 0.32))
@@ -243,7 +239,7 @@ def footprint_model(fp, Tb, z_face):
 
     KiCad rotates the model about X, then Y, then Z by the negated angles, applies
     the offset, then the footprint rotation and position. This matches KiCad's STEP
-    exports of the power and charger boards to 0.05 mm. Front-side parts only, on
+    exports to 0.1 mm (the charger's AA holders to 0.4 mm). Front-side parts only, on
     boards placed without rotation (Tb a pure translation).
     """
     model = f1(fp['node'], 'model')
@@ -276,6 +272,8 @@ COMP_RULES = [
     # (substring in lib, kind, size). 'model' uses the footprint's own STEP (src/parts/lastblackbox).
     # The others are KiCad library models (not in the repo), measured from the KiCad
     # exports of the boards: size = (footprint-local rect, height above the board).
+    # Footprints matching no rule (resistors, capacitors, LEDs, thermistor, PMOS,
+    # logos, mounting holes) are not modelled.
     ('Barrel_Jack', 'model', None),
     ('Switch_SPDT', 'model', None),
     ('Connector_S4B-PH', 'model', None),
@@ -288,40 +286,27 @@ COMP_RULES = [
     ('L_Bourns_SRN6045', 'box', ((-3.0, -3.0, 3.0, 3.0), 4.25)),
     ('PinHeader_1x02_P2.54mm_Vertical', 'hdr', ((-1.27, -1.27, 1.27, 3.81), 2.54)),  # plastic height
     ('PinHeader_1x02_P2.54mm_Horizontal', 'hhdr', None),
-    ('Thermistor', 'skip', None), ('PMOS', 'skip', None),
-    ('R_0', 'skip', None), ('C_0', 'skip', None), ('LED_0', 'skip', None), ('Fiducial', 'skip', None),
-    ('Logo', 'skip', None), ('MountingHole', 'skip', None), ('TestPoint', 'skip', None),
 ]
 
 
-def board_components(b, Tb, z_face, up=True, skip_refs=(), only_refs=None):
-    """Create simple solid bodies for the significant footprints of a board."""
+def board_components(b, Tb, z_face):
+    """(ref, shape) for each COMP_RULES footprint on a board's top face at z_face:
+    manufacturer STEPs, or headers and boxes sized from KiCad's models."""
     parts = []
     for fp in fp_nodes(b['root']):
-        if fp['ref'] in skip_refs:
-            continue
-        if only_refs is not None and fp['ref'] not in only_refs:
-            continue
-        lib = fp['lib']
-        rule = None
-        for sub, kind, size in COMP_RULES:
-            if sub in lib:
-                rule = (kind, size); break
-        if rule is None or rule[0] == 'skip':
+        rule = next(((kind, size) for sub, kind, size in COMP_RULES if sub in fp['lib']), None)
+        if rule is None:
             continue
         kind, size = rule
         if kind == 'model':
-            assert up, "footprint_model handles front-side parts only"
-            parts.append((fp['ref'], lib, footprint_model(fp, Tb, z_face)))
+            parts.append((fp['ref'], footprint_model(fp, Tb, z_face)))
         elif kind == 'hhdr':
-            parts.append((fp['ref'], lib, horizontal_header(fp, Tb, z_face, up)))
+            parts.append((fp['ref'], horizontal_header(fp, Tb, z_face)))
         else:
             loc, h = size
-            rect = fp_world_rect(fp, loc, Tb)
-            x0, y0, x1, y1 = rect
+            x0, y0, x1, y1 = rect = fp_world_rect(fp, loc, Tb)
             if kind == 'box':
-                z0, z1 = (z_face, z_face + h) if up else (z_face - h, z_face)
-                parts.append((fp['ref'], lib, box(x0, x1, y0, y1, z0, z1)))
+                parts.append((fp['ref'], box(x0, x1, y0, y1, z_face, z_face + h)))
             elif kind == 'hdr':
-                parts.append((fp['ref'], lib, pin_header(rect, z_face, up, plastic=h)))
+                parts.append((fp['ref'], pin_header(rect, z_face, True, plastic=h)))
     return parts

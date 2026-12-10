@@ -1,0 +1,98 @@
+schema_version = 1
+
+# Physical group colors shared by assembled and exploded outputs. A color on a
+# PCB group applies only to its visible board surface.
+[colors]
+pwr_standoff = "#666699"
+power = "#ffd6a5"
+pi_lower = "#666699"
+pi = "#2e8b57"
+pi_upper = "#666699"
+camera = "#2e8b57"
+spk_hexstand = "#666699"
+speaker = "#696969"
+mouth = "#ffd6a5"
+ear_L = "#ffd6a5"
+ear_R = "#ffd6a5"
+nano = "#2e8b57"
+servo_R = "#8c92ac"
+servo_standoff_R = "#666699"
+wheel_R = "#353839"
+servo_L = "#8c92ac"
+servo_standoff_L = "#666699"
+wheel_L = "#353839"
+
+# Pololu 60 x 8 mm wheel. Its source origin is the wheel centre, its axis is X,
+# and the spline socket opens towards +X.
+[models.pololu_wheel_60x8]
+source = "src/parts/pololu/pololu-micro-servo-wheel-60x8mm-black.step"
+scale = 1.0
+rotation = [0, 0, 0]
+translation = [0, 0, 0]
+
+# Axle midpoint. Generated servos, straps, standoffs and screws use this same
+# local frame, so the complete drive assembly moves as one unit.
+[subassemblies.drive]
+position = [0, -70.8, -6.05]
+rotation = [0, 0, 0]
+
+# Centre of the Pololu caster's mounting face, below three acrylic spacers.
+[subassemblies.caster]
+position = [0, 83.25, -9]
+rotation = [0, 0, 0]
+
+# Body-PCB top datum used by the four breadboards and Arduino Nano.
+[subassemblies.breadboards_nano]
+position = [0, 0, 1.6]
+rotation = [0, 0, 0]
+
+# Cortex plate front-centre on its lower face.
+[subassemblies.camera]
+position = [0, 83.25, 43]
+rotation = [0, 0, 0]
+
+# Speaker bracket body-mounting line on the body PCB top.
+[subassemblies.speaker]
+position = [0, 94.25, 1.6]
+rotation = [0, 0, 0]
+
+# Pi and power stack measured from the body-PCB top.
+[subassemblies.compute_stack]
+position = [0, 0, 1.6]
+rotation = [0, 0, 0]
+
+# OPTIONAL PARTS: comment out a block to leave that hardware out of every output.
+
+# The two screws holding the rear lower Pi standoffs from under the body.
+# Comment out when the charger is fitted: its rear standoffs take their place.
+[subassemblies.pi_rear_screws]
+position = [0, 0, 1.6]
+rotation = [0, 0, 0]
+
+# Battery-holder board under the body, with its standoffs and screws. Not on
+# the current robot. When enabling it, comment out pi_rear_screws above.
+# [subassemblies.charger]
+# position = [0, 0, 1.6]
+# rotation = [0, 0, 0]
+
+# Body-board lower face. The body PCB defines the project XY origin; the mouth
+# and ears are generated in the same frame from their physical socket positions.
+[subassemblies.body_io]
+position = [0, 0, 0]
+rotation = [0, 0, 0]
+
+[instances.wheel_L]
+model = "pololu_wheel_60x8"
+subassembly = "drive"
+group = "wheel_L"
+kind = "comp"
+position = [-106.5, 0, 0]
+rotation = [0, 0, 0]
+
+[instances.wheel_R]
+model = "pololu_wheel_60x8"
+subassembly = "drive"
+group = "wheel_R"
+kind = "comp"
+position = [106.5, 0, 0]
+rotation = [0, 0, 180]

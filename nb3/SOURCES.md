@@ -31,9 +31,10 @@ From the boards' KiCad part libraries in LastBlackBox, same commit.
   JS102011JCQN slide switch and AP64501 regulator (power and charger),
   BH-AA-A5BJ012 AA holder, DC-005 barrel jack, JST B4B-PH header, BQ25172
   charger IC and PMEG3050EP Schottky (charger). Each is placed with its
-  footprint's KiCad 3D-model offset and rotation; placements match the KiCad
-  exports to 0.1 mm. The amplifier and microphone sit on boards that are
-  mounted mirrored, so they are drawn as boxes of their STEP's size.
+  footprint's KiCad 3D-model offset and rotation; placements generally match
+  the KiCad exports to 0.1 mm (the charger AA holders to 0.4 mm). The amplifier
+  and microphone sit on boards that are mounted mirrored, so they are drawn as
+  boxes of their STEP's size.
 - Datasheets and LCSC order lines (`.pdf`, `.csv`) for the SMD headers that
   plug the mouth and ears into the body: C84005 (2×7) and C261072 (2×5)
   female sockets, 8.5 mm body on 0.6 mm legs; C124390 male 2×3 header,
@@ -43,22 +44,23 @@ From the boards' KiCad part libraries in LastBlackBox, same commit.
   used.
 
 ### `adafruit/`
-From [Adafruit CAD Parts](https://github.com/adafruit/Adafruit_CAD_Parts).
+From Adafruit CAD Parts.[^adafruit-cad]
 Check the upstream repository for updates.
 
 - `halfsize_breadboard.step`: "64 Halfsize Breadboard", used for the centre
   breadboard exterior. The standard 400 socket pockets are added procedurally
-  in `scripts/assemble.py`.
+  in `scripts/subassemblies/breadboards.py`.
 
 ### `pololu/`
-From [Pololu](https://www.pololu.com/product/955):
+From Pololu.[^pololu-caster]
 
 - `pololu-ball-caster-with-0-750in-metal-ball.step`: Ball Caster with 3/4″
   Metal Ball (#955). The STEP fuses the ball into the housing;
-  `scripts/assemble.py` splits them. Dimension drawing:
-  https://www.pololu.com/file/0J1640/pololu-ball-caster-with-0-750in-metal-ball.pdf
+  `scripts/subassemblies/caster.py` splits them. See the manufacturer's
+  dimension drawing.[^pololu-caster-drawing]
 - `pololu-micro-servo-wheel-60x8mm-black.step`: 60 × 8 mm micro servo wheel,
-  used for both drive wheels. Seated with the servo spline seated, its hub
+  used for both drive wheels. The two placements are defined in
+  `assembly.toml`; each is seated with the servo spline inserted and its hub
   resting on the boss.
 - `FT90R.pdf`: FEETECH FT90R servo datasheet. The servo is reconstructed
   (below) from its dimensions; the boss/spline split of the 4.3 mm output is
@@ -67,14 +69,20 @@ From [Pololu](https://www.pololu.com/product/955):
 
 ## Reconstructed in CadQuery
 Raspberry Pi 4 (published 85x56 outline, 58x49 hole pattern, connector positions), Coral USB Accelerator (65x30x8),
-Pi camera module, Arduino Nano, mini breadboards, FEETECH FT90R servo, speaker,
+Pi camera module (including an approximate PCB; no design file), Arduino Nano,
+mini breadboards, FEETECH FT90R servo, speaker,
 standoffs, M2/M2.5/M3 and #2-56 screws, nuts.
 
 Ball caster mounting: three stacked 3 mm `spacer` discs (the robot uses 3-5)
 and 1″ #2-56 screws.
 
 ## Not modelled
-Batteries, wires, cables, black brass-ended posts, eyes and hindbrain boards (not on the robot yet; see `src/`), camera board PCB file (empty).
+Batteries, wires, cables, black brass-ended posts, eyes and hindbrain boards
+(not on the robot yet; see `src/`).
 
 ## Regenerate
 From the repository root, run `uv run nb3 build`. Outputs are written to `nb3/out/`.
+
+[^adafruit-cad]: [Adafruit CAD Parts repository](https://github.com/adafruit/Adafruit_CAD_Parts)
+[^pololu-caster]: [Pololu Ball Caster with 3/4-inch Metal Ball](https://www.pololu.com/product/955)
+[^pololu-caster-drawing]: [Pololu ball-caster dimension drawing](https://www.pololu.com/file/0J1640/pololu-ball-caster-with-0-750in-metal-ball.pdf)

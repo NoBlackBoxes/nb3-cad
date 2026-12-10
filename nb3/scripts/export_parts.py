@@ -3,16 +3,20 @@ import argparse
 import os, csv
 import cadquery as cq
 import assemble as A
-from layout import LAYOUT_NAMES, LAYOUTS, LayoutError, load_layout, report_layout
+from assembly_config import load_assembly_config
+from layout import LAYOUT_NAMES, LayoutError, load_named_layout, report_layout
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'out', 'parts')
 
 
-def main(layout_path) -> None:
+def main(layout_name) -> None:
     os.makedirs(OUT, exist_ok=True)
-    parts = A.build_all()
+    config = load_assembly_config()
+    parts = A.build_all(config)
     try:
-        selected_layout = load_layout(layout_path, (part.group for part in parts))
+        selected_layout = load_named_layout(
+            layout_name, (part.group for part in parts), config.colors
+        )
     except LayoutError as exc:
         raise SystemExit(f'Layout error: {exc}') from exc
     report_layout(selected_layout)
@@ -39,4 +43,4 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--layout', choices=LAYOUT_NAMES, default='exploded')
     args = parser.parse_args()
-    main(LAYOUTS[args.layout])
+    main(args.layout)
