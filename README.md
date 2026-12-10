@@ -20,8 +20,8 @@ Three Python packages do most of the specialist geometry work:
   fills, and outlines in the final SVG; it does not create the 3D CAD model.
 
 
-Source CAD and reference images live under [`nb3/`](nb3/), separate from scripts
-and generated outputs. Python dependencies and their exact resolved versions
+Source design files, part models and datasheets live under [`nb3/src/`](nb3/src/),
+separate from scripts and generated outputs. Python dependencies and their exact resolved versions
 are managed by `uv`.
 
 ## Quick start
@@ -187,6 +187,7 @@ sequenceDiagram
     participant Render as render.py
     participant Assembly as assemble.py
     participant Subassembly as scripts/subassemblies/
+    participant Loader as assembly_loader.py
     participant Config as assembly.toml
     participant Geometry as parts.py / geom2d.py / kicad_io.py
     participant Sources as src/ and src/parts/
@@ -200,14 +201,21 @@ sequenceDiagram
     Render->>Config: Load models, placements, and physical colors
     Render->>Assembly: build_all(config)
 
-    loop Build each robot subsystem
+    loop Each [subassemblies.*] block present in assembly.toml
         Assembly->>Subassembly: Build in its local frame
         Subassembly->>Geometry: Create boards, fasteners and components
         Geometry->>Sources: Read KiCad, DXF or STEP source
         Sources-->>Geometry: Source geometry
         Geometry-->>Subassembly: CadQuery solid
         Subassembly-->>Assembly: Local Part objects
+        Assembly->>Loader: Place at the block's position and rotation
+        Loader-->>Assembly: World Part objects
     end
+
+    Assembly->>Loader: Build each [instances.*] STEP model
+    Loader->>Sources: Read STEP source
+    Sources-->>Loader: Source geometry
+    Loader-->>Assembly: Normalized and placed Part objects
 
     Assembly-->>Render: Part objects
     Note over Assembly,Render: name, shape, group and kind
@@ -217,7 +225,7 @@ sequenceDiagram
     Render->>Render: Select groups and apply offsets
     Render->>Output: NB3_layout.step
     Render->>Render: Hidden-line removal and tessellation
-    Render->>Render: PCB fills, colors and object outlines
+    Render->>Render: PCB fills, colors, object outlines and dashed alignment lines
     Render->>Output: NB3_layout.svg
 
     Render->>Output: NB3_layout_N.png at requested resolution
@@ -242,16 +250,18 @@ sequenceDiagram
 
     alt validate
         CLI->>Validate: Run validation
-        Validate->>Config: Validate declarative assembly schema
-        Validate->>Assembly: build_all()
+        Validate->>Config: Load and validate assembly schema
+        Validate->>Assembly: build_all(config)
         Assembly-->>Validate: All Part objects
+        Validate->>Validate: Check every solid is valid
         Validate->>Layout: Load and validate layout
-        Validate-->>CLI: Solid, kind and group report
+        Validate-->>CLI: Part, kind and group report
     else parts
         CLI->>Export: Run part export
-        Export->>Assembly: build_all()
+        Export->>Config: Load assembly schema
+        Export->>Assembly: build_all(config)
         Assembly-->>Export: All Part objects
-        Export->>Layout: Load offsets
+        Export->>Layout: Load offsets, enabled groups and colors
         Export->>Output: Part STEP files and manifest.csv
     else clean
         CLI->>Output: Remove reproducible generated files
