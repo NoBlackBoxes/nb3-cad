@@ -1,13 +1,8 @@
 # Development and maintenance
 
-> **Purpose:** Collect commands, dependencies, tests, output rules, maintenance,
-> and known limitations away from the introductory README.
->
-> **Assumes:** Familiarity with the [architecture](architecture.md).
->
-> **Read first:** [Architecture](architecture.md).
->
-> **Next:** Return to the [documentation index](README.md) for a task-specific guide.
+This guide collects commands, dependencies, tests, output rules, maintenance,
+and known limitations. The [architecture guide](architecture.md) provides the
+corresponding pipeline context.
 
 ## Environment
 
@@ -161,3 +156,7 @@ To recreate the local environment, remove `.venv/` and run `uv sync` again.
 [^uv]: [uv project guide](https://docs.astral.sh/uv/guides/projects/)
 [^freecad]: [FreeCAD documentation](https://www.freecad.org/manual/)
 [^ffmpeg]: [FFmpeg documentation](https://ffmpeg.org/documentation.html)
+
+---
+
+[← Previous: Rendering](rendering.md) · [Documentation index](README.md)

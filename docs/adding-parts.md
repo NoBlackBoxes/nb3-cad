@@ -1,14 +1,8 @@
 # Adding parts
 
-> **Purpose:** Explain the supported ways to add a model and how to choose
-> among them.
->
-> **Assumes:** Familiarity with the NB3 [coordinate contract](coordinate-system.md).
->
-> **Read first:** [Coordinate and transform conventions](coordinate-system.md).
->
-> **Next:** [Architecture](architecture.md) when the part needs generated
-> geometry, or [development](development.md) for tests and maintenance.
+This guide describes the supported ways to add a model and how to choose among
+them. It assumes familiarity with the NB3
+[coordinate contract](coordinate-system.md) and [architecture](architecture.md).
 
 ## Choose an integration route
 
@@ -215,3 +209,7 @@ Use existing modules as examples:
 - **Making hundreds of TOML entries:** generate repeated or derived fasteners in
   their owning subassembly.
 - **Editing generated STEP files:** change their source/configuration and rebuild.
+
+---
+
+[← Previous: Architecture](architecture.md) · [Documentation index](README.md) · [Next: Rendering →](rendering.md)

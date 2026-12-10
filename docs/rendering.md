@@ -1,15 +1,10 @@
 # Rendering the NB3 outputs
 
-> **Purpose:** Explain how the 3D assembly becomes static illustrations and an
-> animation, including the controls and trade-offs of each renderer.
->
-> **Assumes:** The pipeline overview in [Architecture](architecture.md).
->
-> **Read first:** [Architecture](architecture.md).
->
-> **Next:** [Development](development.md) for commands, tests, and maintenance.
+This guide explains how the 3D assembly becomes static illustrations and an
+animation, including the controls and trade-offs of each renderer. It assumes
+the pipeline overview in [Architecture](architecture.md).
 
-NB3 currently has two rendering paths because they serve different purposes:
+NB3 currently has two rendering paths:
 
 - `render.py` creates repeatable technical line art with explicit hidden-line
   removal, silhouettes, object outlines, PCB-top fills, and alignment lines. It
@@ -182,3 +177,7 @@ simple.
 
 [^cairosvg]: [CairoSVG documentation](https://cairosvg.org/documentation/)
 [^ffmpeg]: [FFmpeg documentation](https://ffmpeg.org/documentation.html)
+
+---
+
+[← Previous: Adding parts](adding-parts.md) · [Documentation index](README.md) · [Next: Development →](development.md)

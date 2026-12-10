@@ -1,12 +1,7 @@
 # CAD basics for this project
 
-> **Purpose:** Explain the minimum CAD vocabulary needed to work on NB3.
->
-> **Assumes:** No CAD experience.
->
-> **Read first:** The project [README](../README.md).
->
-> **Next:** [Coordinate and transform conventions](coordinate-system.md).
+This guide introduces the CAD vocabulary used by the project. It assumes no
+previous CAD experience.
 
 ## Solids, faces, edges, and surfaces
 
@@ -82,14 +77,16 @@ the robot.
 
 This separation matters:
 
-```text
-source STEP frame
-    -> model normalization
-normalized local frame
-    -> instance placement
-assembled world frame
-    -> optional exploded offset
-rendered position
+```mermaid
+flowchart LR
+    Source[Source STEP frame]
+    Local[Normalized local frame]
+    World[Assembled world frame]
+    Rendered[Rendered position]
+
+    Source -->|model normalization| Local
+    Local -->|instance placement| World
+    World -->|optional exploded offset| Rendered
 ```
 
 - **Normalization** corrects a source file once.
@@ -124,3 +121,7 @@ summarizes these routes.
 [^cadquery-brep]: [CadQuery: 3D B-rep topology concepts](https://cadquery.readthedocs.io/en/latest/primer.html)
 [^step-iso]: [ISO 10303 catalogue](https://www.iso.org/committee/54158/x/catalogue/p/1/u/0/w/0/d/0)
 [^nifti]: [NIfTI-1 data format](https://nifti.nimh.nih.gov/nifti-1/index.html)
+
+---
+
+[Documentation index](README.md) · [Next: Coordinate system →](coordinate-system.md)

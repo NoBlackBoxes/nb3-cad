@@ -1,12 +1,8 @@
 # NB3 CAD documentation
 
-> **Purpose:** Find the right guide and understand how the guides relate.
->
-> **Assumes:** Nothing beyond basic command-line use.
->
-> **Read first:** The project [README](../README.md).
->
-> **Next:** Choose the learning path or a task below.
+This index describes how the guides relate and where to find specific topics.
+Start with the project [README](../README.md) if you have not yet installed or
+run the project.
 
 The guides are useful independently, but they also form a deliberate learning
 path. Cross-references are enough when you already know the subject; newcomers

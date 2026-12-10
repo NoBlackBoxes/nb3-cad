@@ -1,15 +1,8 @@
 # Architecture
 
-> **Purpose:** Show how configuration, source geometry, Python, layouts, and
-> outputs form one pipeline.
->
-> **Assumes:** The local/world-frame model from [CAD basics](cad-basics.md) and
-> [coordinate conventions](coordinate-system.md).
->
-> **Read first:** [Coordinate and transform conventions](coordinate-system.md).
->
-> **Next:** [Adding parts](adding-parts.md) for practical work, or
-> [rendering](rendering.md) for the output paths.
+This guide shows how configuration, source geometry, Python, layouts, and
+outputs form one pipeline. It assumes the local and world frames defined in
+[Coordinate and transform conventions](coordinate-system.md).
 
 ## The short version
 
@@ -226,3 +219,7 @@ renderers.
         ├── animate_freecad.py  # FreeCAD frame renderer
         └── subassemblies/      # generated geometry in local frames
 ```
+
+---
+
+[← Previous: Coordinate system](coordinate-system.md) · [Documentation index](README.md) · [Next: Adding parts →](adding-parts.md)

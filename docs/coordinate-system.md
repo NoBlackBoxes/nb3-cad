@@ -1,14 +1,8 @@
 # Coordinate and transform conventions
 
-> **Purpose:** Define the exact coordinate contract used throughout NB3.
->
-> **Assumes:** Origins, axes, and local frames from [CAD basics](cad-basics.md).
->
-> **Read first:** [CAD basics](cad-basics.md).
->
-> **Next:** [Architecture](architecture.md) or the [adding-parts guide](adding-parts.md).
-
-This contract applies equally to imported STEP instances and Python-generated
+This guide defines the coordinate contract used throughout NB3. It builds on
+the origins, axes, and local frames introduced in [CAD basics](cad-basics.md)
+and applies equally to imported STEP instances and Python-generated
 subassemblies.
 
 ## Units and world frame
@@ -138,3 +132,7 @@ Before accepting a STEP model:
 4. Define assembled placement independently.
 5. Check mounting faces, holes, or shafts against connected parts.
 6. Run `uv run nb3 validate` and inspect assembled and exploded renders.
+
+---
+
+[← Previous: CAD basics](cad-basics.md) · [Documentation index](README.md) · [Next: Architecture →](architecture.md)
