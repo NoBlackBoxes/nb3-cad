@@ -11,7 +11,7 @@ import parts as P
 from parts import ACRYLIC_T, box, cut, cyl, fuse, nut, screw, square_nut
 
 
-def build_cortex_camera() -> list[Part]:
+def build_cortex_assembly() -> list[Part]:
     """Return the camera/cortex assembly relative to the cortex front centre."""
 
     result = []

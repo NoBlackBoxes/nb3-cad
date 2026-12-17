@@ -197,7 +197,7 @@ Use existing modules as examples:
 
 - `drive.py` for generated hardware plus configured wheel instances;
 - `body_io.py` for KiCad-driven boards;
-- `cortex_camera.py` and `speaker.py` for multi-part mounted assemblies;
+- `cortex_assembly.py` and `speaker.py` for multi-part mounted assemblies;
 - `electronics_stack.py` for the Pi, power board, and optional charger;
 - `nano.py` for the reconstructed Arduino Nano.
 

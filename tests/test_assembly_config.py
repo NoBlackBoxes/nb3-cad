@@ -40,7 +40,7 @@ class AssemblyConfigTests(unittest.TestCase):
         self.assertEqual(
             set(result.subassemblies),
             {
-                "body_io", "nano", "cortex_camera", "caster",
+                "body_io", "nano", "cortex_assembly", "caster",
                 "compute_stack", "drive", "pi_rear_screws", "speaker",
             },
         )

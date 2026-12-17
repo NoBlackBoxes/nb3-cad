@@ -4,7 +4,7 @@ from assembly_config import AssemblyConfig, load_assembly_config
 from assembly_loader import Part, build_configured_parts, place_subassembly
 from subassemblies.body_io import build_body_io
 from subassemblies.caster import build_caster
-from subassemblies.cortex_camera import build_cortex_camera
+from subassemblies.cortex_assembly import build_cortex_assembly
 from subassemblies.drive import build_drive
 from subassemblies.electronics_stack import (
     build_charger,
@@ -22,7 +22,7 @@ GENERATED_BUILDERS = (
     ("compute_stack", build_compute_stack),
     ("pi_rear_screws", build_pi_rear_screws),
     ("charger", build_charger),
-    ("cortex_camera", build_cortex_camera),
+    ("cortex_assembly", build_cortex_assembly),
     ("speaker", build_speaker),
     ("nano", build_nano),
     ("caster", build_caster),
