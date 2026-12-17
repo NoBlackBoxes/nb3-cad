@@ -25,27 +25,33 @@ def build_caster() -> list[Part]:
     def add(name, shape, group, kind="misc"):
         result.append(Part(name, shape, group, kind))
 
-    segments, circles = g2.dxf_segments(os.path.join(P.SRC, "NB3_spacer.dxf"))
+    _, circles = g2.dxf_segments(os.path.join(P.SRC, "NB3_spacer.dxf"))
     large = max(circles, key=lambda circle: circle[1])
     small = [circle for circle in circles if circle is not large]
     hole_midpoint = sum(circle[0][0] for circle in small) / len(small)
     transform = lambda point: (point[0] - hole_midpoint, point[1])
 
+    disc = cq.Solid.makeCylinder(
+        large[1], ACRYLIC_T, V(*transform(large[0]), 0)
+    )
+    holes = [
+        cyl(
+            circle[1],
+            (*transform(circle[0]), -1),
+            (0, 0, 1),
+            ACRYLIC_T + 2,
+        )
+        for circle in small
+    ]
+    spacer = cut(disc, *holes)
     for index in range(SPACER_COUNT):
         z = (SPACER_COUNT - index - 1) * ACRYLIC_T
-        disc = cq.Solid.makeCylinder(
-            large[1], ACRYLIC_T, V(*transform(large[0]), z)
+        add(
+            f"caster_spacer_{index}",
+            spacer.translate(V(0, 0, z)),
+            "caster_spacer",
+            "acrylic",
         )
-        holes = [
-            cyl(
-                circle[1],
-                (*transform(circle[0]), z - 1),
-                (0, 0, 1),
-                ACRYLIC_T + 2,
-            )
-            for circle in small
-        ]
-        add(f"caster_spacer_{index}", cut(disc, *holes), "caster_spacer", "acrylic")
 
     source = os.path.join(P.PARTS_DIR, "pololu", CASTER_STEP)
     caster = cq.importers.importStep(source).val()
