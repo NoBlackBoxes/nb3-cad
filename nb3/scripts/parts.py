@@ -11,7 +11,7 @@ import geom2d as g2
 from kicad_io import find, f1, xform, layer_of, holes as kc_holes
 
 SRC = os.path.join(os.path.dirname(__file__), '..', 'src')
-PARTS_DIR = os.path.join(SRC, 'parts')     # one folder per source: lastblackbox, pololu, adafruit
+PARTS_DIR = os.path.join(SRC, 'parts')     # sourced and project-maintained STEP models
 
 PCB_T = 1.6          # all NB3 boards (from KiCad general.thickness)
 ACRYLIC_T = 3.0      # from the DXF slot sizes (3.2 mm slots for tabs)

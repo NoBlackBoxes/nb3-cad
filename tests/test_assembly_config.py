@@ -32,16 +32,30 @@ class AssemblyConfigTests(unittest.TestCase):
 
     def test_repository_config_contains_complete_assembly_metadata(self):
         result = load_assembly_config(ASSEMBLY_CONFIG)
-        self.assertEqual(set(result.models), {"pololu_wheel_60x8"})
+        self.assertEqual(
+            set(result.models),
+            {"halfsize_breadboard", "mini_breadboard", "pololu_wheel_60x8"},
+        )
         self.assertEqual(result.colors["pi"], "#2e8b57")
         self.assertEqual(
             set(result.subassemblies),
             {
-                "body_io", "breadboards_nano", "camera", "caster",
+                "body_io", "nano", "cortex_camera", "caster",
                 "compute_stack", "drive", "pi_rear_screws", "speaker",
             },
         )
-        self.assertEqual(set(result.instances), {"wheel_L", "wheel_R"})
+        self.assertEqual(
+            set(result.instances),
+            {
+                "halfsize_breadboard",
+                "mini_breadboard_mid_L",
+                "mini_breadboard_mid_R",
+                "mini_breadboard_spinal_L",
+                "mini_breadboard_spinal_R",
+                "wheel_L",
+                "wheel_R",
+            },
+        )
         self.assertEqual(
             result.subassemblies["drive"].position, (0.0, -70.8, -6.05)
         )

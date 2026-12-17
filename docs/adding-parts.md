@@ -14,7 +14,8 @@ Having a STEP file does not automatically mean the part belongs in
 | Standalone, unchanged commercial STEP model | Add a model and instances to `assembly.toml` | Its mounting position belongs to the robot assembly; wheels follow this route. |
 | Commercial component mounted by a PCB footprint | Select its STEP through `parts.py`; let the KiCad footprint supply position and rotation | Copying footprint coordinates into TOML would duplicate the board design and allow it to drift. |
 | PCB outline, holes, and footprint population | Generate the board subassembly from its KiCad source | KiCad remains authoritative for the board. |
-| STEP model that must be cut, modified, or split into separately moving pieces | Import and transform it inside the relevant subassembly builder | The half-size breadboard and caster follow this route. |
+| Fixed project-maintained STEP model | Define it under `[models]` and `[instances]` in `assembly.toml` | The half-size and mini breadboards follow this route. |
+| STEP model that must be cut, modified, or split into separately moving pieces | Import and transform it inside the relevant subassembly builder | The caster follows this route. |
 | Repeated screws, nuts, standoffs, or spacers derived from mounting holes | Use the parametric helpers in `parts.py` from the owning subassembly | This is smaller and more maintainable than importing or listing every fastener. |
 | Complete board or subassembly STEP produced by this project | Treat it as an output for exchange, not as an input source | Reimporting it would replace live KiCad/Python derivation with a frozen generated snapshot. |
 
@@ -196,8 +197,9 @@ Use existing modules as examples:
 
 - `drive.py` for generated hardware plus configured wheel instances;
 - `body_io.py` for KiCad-driven boards;
-- `camera.py` and `speaker.py` for multi-part mounted assemblies;
-- `breadboards.py` for reconstructed and modified geometry.
+- `cortex_camera.py` and `speaker.py` for multi-part mounted assemblies;
+- `electronics_stack.py` for the Pi, power board, and optional charger;
+- `nano.py` for the reconstructed Arduino Nano.
 
 ## Common mistakes
 

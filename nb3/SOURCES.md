@@ -43,13 +43,13 @@ From the boards' KiCad part libraries in LastBlackBox, same commit.
   KiCad models on those footprints are lower (socket top 7.5 mm) and are not
   used.
 
-### `adafruit/`
-From Adafruit CAD Parts.[^adafruit-cad]
-Check the upstream repository for updates.
+### `custom/`
 
-- `halfsize_breadboard.step`: "64 Halfsize Breadboard", used for the centre
-  breadboard exterior. The standard 400 socket pockets are added procedurally
-  in `scripts/subassemblies/breadboards.py`.
+- `halfsize_breadboard.step`: project-maintained centre breadboard derived
+  from Adafruit's "64 Halfsize Breadboard" model.[^adafruit-cad] It includes
+  the standard 400 socket pockets and is placed through `assembly.toml`.
+- `mini_breadboard.step`: project-maintained 170-point mini breadboard. One
+  model is reused for all four placements through `assembly.toml`.
 
 ### `pololu/`
 From Pololu.[^pololu-caster]
@@ -70,7 +70,7 @@ From Pololu.[^pololu-caster]
 ## Reconstructed in CadQuery
 Raspberry Pi 4 (published 85x56 outline, 58x49 hole pattern, connector positions), Coral USB Accelerator (65x30x8),
 Pi camera module (including an approximate PCB; no design file), Arduino Nano,
-mini breadboards, FEETECH FT90R servo, speaker,
+FEETECH FT90R servo, speaker,
 standoffs, M2/M2.5/M3 and #2-56 screws, nuts.
 
 Ball caster mounting: three stacked 3 mm `spacer` discs (the robot uses 3-5)

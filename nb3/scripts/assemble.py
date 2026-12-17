@@ -3,11 +3,15 @@
 from assembly_config import AssemblyConfig, load_assembly_config
 from assembly_loader import Part, build_configured_parts, place_subassembly
 from subassemblies.body_io import build_body_io
-from subassemblies.breadboards import build_breadboards_nano
-from subassemblies.camera import build_camera
 from subassemblies.caster import build_caster
-from subassemblies.compute_stack import build_charger, build_compute_stack, build_pi_rear_screws
+from subassemblies.cortex_camera import build_cortex_camera
 from subassemblies.drive import build_drive
+from subassemblies.electronics_stack import (
+    build_charger,
+    build_compute_stack,
+    build_pi_rear_screws,
+)
+from subassemblies.nano import build_nano
 from subassemblies.speaker import build_speaker
 
 
@@ -18,9 +22,9 @@ GENERATED_BUILDERS = (
     ("compute_stack", build_compute_stack),
     ("pi_rear_screws", build_pi_rear_screws),
     ("charger", build_charger),
-    ("camera", build_camera),
+    ("cortex_camera", build_cortex_camera),
     ("speaker", build_speaker),
-    ("breadboards_nano", build_breadboards_nano),
+    ("nano", build_nano),
     ("caster", build_caster),
     ("drive", build_drive),
 )

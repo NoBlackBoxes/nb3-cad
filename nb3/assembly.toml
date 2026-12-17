@@ -30,6 +30,21 @@ scale = 1.0
 rotation = [0, 0, 0]
 translation = [0, 0, 0]
 
+# Project-maintained half-size breadboard with 400 socket pockets. The stored
+# STEP was exported in assembled coordinates; normalize it to its base centre.
+[models.halfsize_breadboard]
+source = "src/parts/custom/halfsize_breadboard.step"
+scale = 1.0
+rotation = [0, 0, 0]
+translation = [0, 56.25, -1.6]
+
+# Project-maintained mini breadboard with a base-centred local frame.
+[models.mini_breadboard]
+source = "src/parts/custom/mini_breadboard.step"
+scale = 1.0
+rotation = [0, 0, 0]
+translation = [0, 0, 0]
+
 # Axle midpoint. Generated servos, straps, standoffs and screws use this same
 # local frame, so the complete drive assembly moves as one unit.
 [subassemblies.drive]
@@ -41,13 +56,13 @@ rotation = [0, 0, 0]
 position = [0, 83.25, -9]
 rotation = [0, 0, 0]
 
-# Body-PCB top datum used by the four breadboards and Arduino Nano.
-[subassemblies.breadboards_nano]
+# Body-PCB top datum used by the Arduino Nano.
+[subassemblies.nano]
 position = [0, 0, 1.6]
 rotation = [0, 0, 0]
 
 # Cortex plate front-centre on its lower face.
-[subassemblies.camera]
+[subassemblies.cortex_camera]
 position = [0, 83.25, 43]
 rotation = [0, 0, 0]
 
@@ -96,3 +111,38 @@ group = "wheel_R"
 kind = "comp"
 position = [106.5, 0, 0]
 rotation = [0, 0, 180]
+
+[instances.halfsize_breadboard]
+model = "halfsize_breadboard"
+group = "halfboard"
+kind = "comp"
+position = [0, -56.25, 1.6]
+rotation = [0, 0, 0]
+
+[instances.mini_breadboard_mid_L]
+model = "mini_breadboard"
+group = "mini_mid_L"
+kind = "comp"
+position = [-60, 10.25, 1.6]
+rotation = [0, 0, 0]
+
+[instances.mini_breadboard_mid_R]
+model = "mini_breadboard"
+group = "mini_mid_R"
+kind = "comp"
+position = [60, 10.25, 1.6]
+rotation = [0, 0, 0]
+
+[instances.mini_breadboard_spinal_L]
+model = "mini_breadboard"
+group = "mini_spinal_L"
+kind = "comp"
+position = [-51.4, -69.35, 1.6]
+rotation = [0, 0, 0]
+
+[instances.mini_breadboard_spinal_R]
+model = "mini_breadboard"
+group = "mini_spinal_R"
+kind = "comp"
+position = [51.4, -69.35, 1.6]
+rotation = [0, 0, 0]

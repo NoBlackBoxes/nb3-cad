@@ -1,4 +1,4 @@
-"""Generate the Pi and power stack, and the optional charger, from the body-PCB top datum."""
+"""Generate the electronic board stack from the body-PCB top datum."""
 
 import cadquery as cq
 
