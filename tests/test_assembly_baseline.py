@@ -79,13 +79,13 @@ class AssemblyBaselineTests(unittest.TestCase):
 
         actual = {part.name: record(part) for part in parts}
         self.assertEqual(actual, expected)
-        self.assertEqual(len(actual), 190)
+        self.assertEqual(len(actual), 191)
         self.assertEqual(
             Counter(part.kind for part in parts),
             {
                 "board": 9,
                 "socket": 15,
-                "comp": 69,
+                "comp": 70,
                 "standoff": 22,
                 "screw": 45,
                 "nut": 21,

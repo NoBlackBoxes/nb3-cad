@@ -1,7 +1,5 @@
 """Generate the electronic board stack from the body-PCB top datum."""
 
-import cadquery as cq
-
 from assembly_loader import Part
 from parts import (
     ACRYLIC_T,
@@ -9,13 +7,9 @@ from parts import (
     W,
     board_components,
     board_plate,
-    box,
-    cut,
-    cyl,
     load_board,
     male_female_standoff,
     nut,
-    pin_header,
     screw,
     standoff,
 )
@@ -25,13 +19,14 @@ PI_HOLES = [(100, 45), (149, 45), (100, 103), (149, 103)]
 POWER_HOLES = [(91, 56.5), (135.5, 56.5), (91, 96), (135.5, 96)]
 CHARGER_HOLES = [(100, 103), (149, 103), (100, 219.5), (149, 219.5)]
 SO7, SO20 = 7.0, 20.0
-PI_Z, PI_T = SO20, 1.4
+PI_Z, PI_T = SO20, 1.6     # PI_T: board thickness of src/parts/custom/raspberry_pi_4b_pcb.step
 CORTEX_Z = PI_Z + PI_T + SO20
 CHARGER_TOP_Z = -SO20 - PCB_T
 
 
 def build_compute_stack() -> list[Part]:
-    """Return the Pi and power stack in body-top coordinates."""
+    """Return the power board and the Pi's standoffs and screws in body-top
+    coordinates. The Pi boards are STEP instances placed in this frame."""
 
     result = []
 
@@ -55,37 +50,8 @@ def build_compute_stack() -> list[Part]:
             (x, y, SO7 + PCB_T), (0, 0, 1)
         ), "pwr_nut_top", "nut")
 
-    def pi_xy(u, v):
-        return v - 28, 81.75 - u
-
-    def pi_box(u0, u1, v0, v1, z0, z1):
-        (xa, ya), (xb, yb) = pi_xy(u0, v0), pi_xy(u1, v1)
-        return box(min(xa, xb), max(xa, xb), min(ya, yb), max(ya, yb), z0, z1)
-
-    pcb = pi_box(0, 85, 0, 56, PI_Z, PI_Z + PI_T)
-    pcb = cq.Workplane("XY").add(pcb).edges("|Z").fillet(3).val()
-    holes = [cyl(1.375, (*pi_xy(u, v), PI_Z - 1), (0, 0, 1), PI_T + 2)
-             for u, v in ((3.5, 3.5), (61.5, 3.5), (3.5, 52.5), (61.5, 52.5))]
-    add("pi4_pcb", cut(pcb, *holes), "pi", "board")
-    top = PI_Z + PI_T
-    components = (
-        ("pi4_eth", (66, 87, 37.8, 53.7, top, top + 13.5)),
-        ("pi4_usb_a", (69.5, 87, 20.45, 33.55, top, top + 16)),
-        ("pi4_usb_b", (69.5, 87, 2.45, 15.55, top, top + 16)),
-        ("pi4_usbc", (6.7, 15.7, -0.5, 6.8, top, top + 3.2)),
-        ("pi4_hdmi0", (22.5, 29.5, -0.5, 5.5, top, top + 3)),
-        ("pi4_hdmi1", (36, 43, -0.5, 5.5, top, top + 3)),
-        ("pi4_audio", (50, 57, -1.5, 13.5, top, top + 5.6)),
-        ("pi4_soc", (26, 41, 17, 32, top, top + 2.4)),
-        ("pi4_sd", (-2, 11, 22, 34, PI_Z - 1.5, PI_Z)),
-    )
-    for name, dimensions in components:
-        add(name, pi_box(*dimensions), "pi", "comp")
-    gpio = pi_box(7.1, 57.9, 49.96, 55.04, top, top + 2.5).BoundingBox()
-    add("pi4_gpio", pin_header(
-        (gpio.xmin, gpio.ymin, gpio.xmax, gpio.ymax), top, True
-    ), "pi", "comp")
-
+    # The Pi itself is two STEP instances in assembly.toml (pi4_pcb and
+    # pi4_components), placed in this subassembly's frame on the lower standoffs.
     for index, hole in enumerate(PI_HOLES):
         x, y = W(*hole)
         add(f"pi_lower20_{index}", male_female_standoff(

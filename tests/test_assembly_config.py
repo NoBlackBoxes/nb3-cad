@@ -34,7 +34,10 @@ class AssemblyConfigTests(unittest.TestCase):
         result = load_assembly_config(ASSEMBLY_CONFIG)
         self.assertEqual(
             set(result.models),
-            {"halfsize_breadboard", "mini_breadboard", "pololu_wheel_60x8"},
+            {
+                "halfsize_breadboard", "mini_breadboard", "pololu_wheel_60x8",
+                "raspberry_pi_4b_pcb", "raspberry_pi_4b_components",
+            },
         )
         self.assertEqual(result.colors["pi"], "#2e8b57")
         self.assertEqual(
@@ -52,6 +55,8 @@ class AssemblyConfigTests(unittest.TestCase):
                 "mini_breadboard_mid_R",
                 "mini_breadboard_spinal_L",
                 "mini_breadboard_spinal_R",
+                "pi4_components",
+                "pi4_pcb",
                 "wheel_L",
                 "wheel_R",
             },
