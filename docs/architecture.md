@@ -73,7 +73,7 @@ sequenceDiagram
     participant Assembly as assemble.py
     participant Subassembly as scripts/subassemblies/
     participant Loader as assembly_loader.py
-    participant Config as TOML files
+    participant Config as TOML files<br/>(assembly, exploded)
     participant Geometry as geometry helpers<br/>and src/ files
     participant Output as nb3/out/
 
