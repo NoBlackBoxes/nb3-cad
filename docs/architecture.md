@@ -68,29 +68,24 @@ The `nb3` executable is registered in `pyproject.toml` and enters
 
 ```mermaid
 sequenceDiagram
-    participant uv
     participant CLI as nb3_cli.py
     participant Render as render.py
     participant Assembly as assemble.py
     participant Subassembly as scripts/subassemblies/
     participant Loader as assembly_loader.py
-    participant Config as assembly.toml
-    participant Geometry as parts.py / geom2d.py / kicad_io.py
-    participant Sources as src/ and src/parts/
-    participant Layout as exploded.toml / assembled layout
+    participant Config as TOML files
+    participant Geometry as geometry helpers<br/>and src/ files
     participant Output as nb3/out/
 
-    uv->>CLI: uv run nb3 build --layout NAME --resolution N
-    Note over uv,CLI: Project command registered in pyproject.toml
+    Note over CLI: uv run nb3 build<br/>--layout NAME<br/>--resolution N
     CLI->>Render: Run with selected layout and resolution
     Render->>Assembly: load_assembly(layout)
-    Assembly->>Config: Load models, placements, and colors
+    Assembly->>Config: Load models, placements, and colors from assembly.toml
 
     loop Each configured [subassemblies.*] block
         Assembly->>Subassembly: Build around its local origin
         Subassembly->>Geometry: Create boards, fasteners, and components
-        Geometry->>Sources: Read KiCad, DXF, or STEP source
-        Sources-->>Geometry: Source geometry
+        Geometry->>Geometry: Read KiCad, DXF, or STEP source
         Geometry-->>Subassembly: CadQuery solids
         Subassembly-->>Assembly: Local Part objects
         Assembly->>Loader: Apply subassembly transform
@@ -99,13 +94,13 @@ sequenceDiagram
 
     loop Each configured [instances.*] block
         Assembly->>Loader: Normalize model and place instance
-        Loader->>Sources: Read STEP source
-        Sources-->>Loader: Source geometry
+        Loader->>Geometry: Read STEP source
+        Geometry-->>Loader: Source geometry
         Loader-->>Assembly: World Part object
     end
 
-    Assembly->>Layout: Load offsets and omissions
-    Layout-->>Assembly: Validated group configuration
+    Assembly->>Config: Load offsets and omissions from exploded.toml
+    Config-->>Assembly: Validated group configuration
     Assembly-->>Render: Common Part list and layout
     Note over Assembly,Render: Part = name, shape, group, kind
     Render->>Render: Select groups and apply offsets
@@ -117,6 +112,10 @@ sequenceDiagram
     Render-->>CLI: Complete
 ```
 
+The geometry helpers are `parts.py`, `geom2d.py`, and `kicad_io.py`. Configured
+STEP instances skip them: `assembly_loader.py` reads those files from `src/`
+directly.
+
 The assembled layout is synthesized as every built group with offset
 `[0, 0, 0]`; there is no second assembled-layout file to maintain.
 
@@ -124,7 +123,6 @@ The assembled layout is synthesized as every built group with offset
 
 ```mermaid
 sequenceDiagram
-    participant uv
     participant CLI as nb3_cli.py
     participant Validate as validate.py
     participant Export as export_parts.py
@@ -133,7 +131,7 @@ sequenceDiagram
     participant Layout as exploded.toml
     participant Output as nb3/out/
 
-    uv->>CLI: uv run nb3 validate / parts / clean
+    Note over CLI: uv run nb3<br/>validate / parts / clean
 
     alt validate
         CLI->>Validate: Run validation
