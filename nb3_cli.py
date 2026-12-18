@@ -101,7 +101,7 @@ def animate(*, output_format: str, duration: float, resolution: int) -> None:
     if missing:
         raise SystemExit("Animation requires " + " and ".join(missing) + " on PATH.")
 
-    run_script("export_parts.py", "--layout", "exploded")
+    run_script("export_parts.py")
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     fps = 30
     frame_count = max(2, round(duration * fps))
@@ -146,15 +146,6 @@ def animate(*, output_format: str, duration: float, resolution: int) -> None:
     print(f"Wrote {output}")
 
 
-def add_layout_argument(command: argparse.ArgumentParser) -> None:
-    command.add_argument(
-        "--layout",
-        choices=LAYOUT_NAMES,
-        default="exploded",
-        help="assembly layout to use (default: exploded)",
-    )
-
-
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(
         prog="nb3", description="Build and maintain the NB3 CAD project."
@@ -168,13 +159,16 @@ def parser() -> argparse.ArgumentParser:
         default=7000,
         help="PNG width in pixels (default: 7000)",
     )
-    add_layout_argument(build)
-    validate = commands.add_parser(
-        "validate", help="Validate part solids and the selected layout"
+    build.add_argument(
+        "--layout",
+        choices=LAYOUT_NAMES,
+        default="exploded",
+        help="assembly layout to use (default: exploded)",
     )
-    add_layout_argument(validate)
-    parts = commands.add_parser("parts", help="Export every part plus manifest.csv")
-    add_layout_argument(parts)
+    commands.add_parser(
+        "validate", help="Validate part solids and exploded.toml"
+    )
+    commands.add_parser("parts", help="Export every part plus manifest.csv")
     animation = commands.add_parser(
         "animate", help="Animate the assembled model into the exploded layout"
     )
@@ -193,11 +187,11 @@ def parser() -> argparse.ArgumentParser:
 def main() -> None:
     args = parser().parse_args()
     if args.command == "build":
-        run_script("render.py", args.resolution, "--layout", args.layout)
+        run_script("render.py", args.resolution, args.layout)
     elif args.command == "validate":
-        run_script("validate.py", "--layout", args.layout)
+        run_script("validate.py")
     elif args.command == "parts":
-        run_script("export_parts.py", "--layout", args.layout)
+        run_script("export_parts.py")
     elif args.command == "animate":
         animate(
             output_format=args.format,

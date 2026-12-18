@@ -9,12 +9,13 @@ optional animation.
 The project combines three kinds of input:
 
 - original KiCad boards and DXF drawings under [`nb3/src/`](nb3/src/);
-- reusable vendor STEP models, such as the wheels;
+- reusable vendor and third-party STEP models, such as the wheels and the
+  Raspberry Pi;
 - Python-generated geometry for parts that must be reconstructed, repeated, or
   derived from the source designs.
 
 [`nb3/assembly.toml`](nb3/assembly.toml) says what is physically in the robot
-and where it is assembled. [`nb3/layouts/exploded.toml`](nb3/layouts/exploded.toml)
+and where it is assembled. [`nb3/exploded.toml`](nb3/exploded.toml)
 adds illustration-only offsets. In other words, the assembled model is the
 baseline and the exploded view is a presentation of that same model.
 
@@ -58,8 +59,8 @@ Outputs are written to `nb3/out/`:
 - `NB3_<layout>_<resolution>.png` — the raster illustration.
 
 Rendering can take several minutes. See the complete
-[`command reference`](docs/development.md#commands) for part export, animation,
-cleanup, tests, and all defaults.
+[`command reference`](docs/commands.md) for every command, option, default, and
+generated filename.
 
 ## How it fits together
 
@@ -86,7 +87,7 @@ diagrams and explains which script owns each step.
 2. Add one `[models.<name>]` entry to `nb3/assembly.toml` to normalize its
    units, axes, and anchor.
 3. Add one `[instances.<name>]` entry to place it in the robot.
-4. Add its group to `nb3/layouts/exploded.toml` if it should appear in the
+4. Add its group to `nb3/exploded.toml` if it should appear in the
    exploded output.
 5. Run `uv run nb3 validate`, then build an assembled 1800-pixel render.
 
@@ -102,6 +103,7 @@ Start at the [documentation index](docs/README.md). It provides both a newcomer
 reading order and direct routes for common tasks.
 
 - [CAD basics and STEP files](docs/cad-basics.md)
+- [Command reference](docs/commands.md)
 - [Coordinate and transform conventions](docs/coordinate-system.md)
 - [Architecture and complete process diagrams](docs/architecture.md)
 - [Adding parts](docs/adding-parts.md)

@@ -22,9 +22,8 @@ from shapely.errors import GEOSException
 from shapely.geometry import Point, Polygon
 from shapely.validation import make_valid
 from shapely.ops import unary_union
-import assemble as A
-from assembly_config import load_assembly_config
-from layout import LAYOUT_NAMES, LayoutError, load_named_layout, report_layout
+from assemble import load_assembly
+from layout import LAYOUT_NAMES, report_layout
 
 OUT = os.path.join(os.path.dirname(__file__), '..', 'out')
 os.makedirs(OUT, exist_ok=True)
@@ -479,14 +478,7 @@ def png_filename(layout_name, resolution):
 
 # ---------------------------------------------------------------- main
 def main(png_px, layout_name):
-    config = load_assembly_config()
-    parts = A.build_all(config)
-    try:
-        selected_layout = load_named_layout(
-            layout_name, (part.group for part in parts), config.colors
-        )
-    except LayoutError as exc:
-        raise SystemExit(f'Layout error: {exc}') from exc
+    _, parts, selected_layout = load_assembly(layout_name)
     report_layout(selected_layout)
     items = exploded(parts, selected_layout.groups)
     stem = output_stem(selected_layout.name)
@@ -597,8 +589,9 @@ def main(png_px, layout_name):
 
 
 if __name__ == '__main__':
+    # Both are required here: nb3_cli.py holds the defaults.
     parser = argparse.ArgumentParser()
-    parser.add_argument('resolution', nargs='?', type=int, default=7000)
-    parser.add_argument('--layout', choices=LAYOUT_NAMES, default='exploded')
+    parser.add_argument('resolution', type=int)
+    parser.add_argument('layout', choices=LAYOUT_NAMES)
     args = parser.parse_args()
     main(args.resolution, args.layout)

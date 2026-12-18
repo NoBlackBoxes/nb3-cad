@@ -14,7 +14,7 @@ Having a STEP file does not automatically mean the part belongs in
 | Standalone, unchanged commercial STEP model | Add a model and instances to `assembly.toml` | Its mounting position belongs to the robot assembly; wheels follow this route. |
 | Commercial component mounted by a PCB footprint | Select its STEP through `parts.py`; let the KiCad footprint supply position and rotation | Copying footprint coordinates into TOML would duplicate the board design and allow it to drift. |
 | PCB outline, holes, and footprint population | Generate the board subassembly from its KiCad source | KiCad remains authoritative for the board. |
-| Fixed project-maintained STEP model | Define it under `[models]` and `[instances]` in `assembly.toml` | The half-size and mini breadboards follow this route. |
+| Fixed project-maintained STEP model | Define it under `[models]` and `[instances]` in `assembly.toml` | The half-size and mini breadboards and the Raspberry Pi follow this route. |
 | STEP model that must be cut, modified, or split into separately moving pieces | Import and transform it inside the relevant subassembly builder | The caster follows this route. |
 | Repeated screws, nuts, standoffs, or spacers derived from mounting holes | Use the parametric helpers in `parts.py` from the owning subassembly | This is smaller and more maintainable than importing or listing every fastener. |
 | Complete board or subassembly STEP produced by this project | Treat it as an output for exchange, not as an input source | Reimporting it would replace live KiCad/Python derivation with a frozen generated snapshot. |
@@ -99,7 +99,9 @@ rotation = [0, 0, 0]
 - `model` selects the normalized model.
 - `group` is the unit moved and colored by a layout.
 - `kind` describes the renderer role. Use `board` for a PCB and `comp` for a
-  normal component.
+  normal component. A group color on a PCB applies only to the `board` part's
+  top, so a STEP that holds a populated board is stored as two models, the
+  bare PCB and its components, as the Raspberry Pi is.
 - `position` and `rotation` place the normalized anchor in the assembly.
 
 To place the instance relative to an existing generated subassembly, add:
@@ -109,14 +111,15 @@ subassembly = "drive"
 ```
 
 Its instance transform is then interpreted in that subassembly's local frame,
-and the parent transform is applied afterward. The two wheels use this pattern.
+and the parent transform is applied afterward. The two wheels (in `drive`) and
+the Raspberry Pi (in `compute_stack`) use this pattern.
 
 Several `[instances.*]` tables can reuse the same model.
 
-### Physical color
+### Color
 
-Add a shared group color under `[colors]` in `assembly.toml` when the part has a
-physical color that belongs in both assembled and exploded output:
+Add a group color under `[colors]` in `assembly.toml`. It is the only place
+colors are set, and it applies to both assembled and exploded output:
 
 ```toml
 [colors]
@@ -129,7 +132,7 @@ without a board, the color applies to the complete visible objects.
 
 ## 5. Add the exploded-layout entry
 
-Add the group to `[groups]` in `nb3/layouts/exploded.toml`:
+Add the group to `[groups]` in `nb3/exploded.toml`:
 
 ```toml
 [groups]
@@ -137,12 +140,7 @@ example = [0, 0, 40]
 ```
 
 The three values are `[dx, dy, dz]` millimetres added after physical assembly.
-They do not change the assembled model. An optional fourth value overrides the
-group color for this illustration only:
-
-```toml
-example = [0, 0, 40, "#b8d8ff"]
-```
+They do not change the assembled model.
 
 Commenting out or omitting a built group removes it from exploded outputs. It
 remains in the assembled output because `assembly.toml` is authoritative there.
@@ -153,7 +151,7 @@ zero exploded offset.
 ## 6. Validate and inspect
 
 ```bash
-uv run nb3 validate --layout assembled
+uv run nb3 validate
 uv run nb3 build --layout assembled --resolution 1800
 uv run nb3 build --layout exploded --resolution 1800
 ```
@@ -198,8 +196,9 @@ Use existing modules as examples:
 - `drive.py` for generated hardware plus configured wheel instances;
 - `body_io.py` for KiCad-driven boards;
 - `cortex_assembly.py` and `speaker.py` for multi-part mounted assemblies;
-- `electronics_stack.py` for the Pi, power board, and optional charger;
-- `nano.py` for the reconstructed Arduino Nano.
+- `electronics_stack.py` for the power board, the Pi's standoffs and screws
+  (with configured Pi instances), and the optional charger;
+- `nano.py` for the Arduino Nano, reconstructed from Arduino's board file.
 
 ## Common mistakes
 

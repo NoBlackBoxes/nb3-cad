@@ -36,8 +36,8 @@ Both receive the same assembled `Part` list and exploded group offsets.
 | Physical STEP instances | `[instances.*]` in `nb3/assembly.toml` |
 | Generated subassembly placement | `[subassemblies.*]` in `nb3/assembly.toml` |
 | Generated local geometry | `nb3/scripts/subassemblies/` |
-| Shared physical colors | `[colors]` in `nb3/assembly.toml` |
-| Exploded offsets, omissions, view-only colors | `nb3/layouts/exploded.toml` |
+| Colors | `[colors]` in `nb3/assembly.toml` |
+| Exploded offsets and omissions | `nb3/exploded.toml` |
 | Static drawing appearance | `nb3/scripts/render.py` |
 | Animation camera and appearance | `nb3/scripts/animate_freecad.py` |
 | Generated deliverables | `nb3/out/` |
@@ -83,8 +83,8 @@ sequenceDiagram
     uv->>CLI: uv run nb3 build --layout NAME --resolution N
     Note over uv,CLI: Project command registered in pyproject.toml
     CLI->>Render: Run with selected layout and resolution
-    Render->>Config: Load models, placements, and physical colors
-    Render->>Assembly: build_all(config)
+    Render->>Assembly: load_assembly(layout)
+    Assembly->>Config: Load models, placements, and colors
 
     loop Each configured [subassemblies.*] block
         Assembly->>Subassembly: Build around its local origin
@@ -104,10 +104,10 @@ sequenceDiagram
         Loader-->>Assembly: World Part object
     end
 
-    Assembly-->>Render: Common Part list
-    Note over Assembly,Render: name, shape, group, kind
-    Render->>Layout: Load offsets, omissions, and color overrides
-    Layout-->>Render: Validated group configuration
+    Assembly->>Layout: Load offsets and omissions
+    Layout-->>Assembly: Validated group configuration
+    Assembly-->>Render: Common Part list and layout
+    Note over Assembly,Render: Part = name, shape, group, kind
     Render->>Render: Select groups and apply offsets
     Render->>Output: NB3_layout.step
     Render->>Render: Hidden-line removal and tessellation
@@ -130,25 +130,26 @@ sequenceDiagram
     participant Export as export_parts.py
     participant Assembly as assemble.py
     participant Config as assembly.toml
-    participant Layout as selected layout
+    participant Layout as exploded.toml
     participant Output as nb3/out/
 
     uv->>CLI: uv run nb3 validate / parts / clean
 
     alt validate
         CLI->>Validate: Run validation
-        Validate->>Config: Load and validate schema
-        Validate->>Assembly: build_all(config)
-        Assembly-->>Validate: All Part objects
+        Validate->>Assembly: load_assembly()
+        Assembly->>Config: Load and validate schema
+        Assembly->>Layout: Load and validate offsets and omissions
+        Assembly-->>Validate: All Part objects and layout
         Validate->>Validate: Check every solid
-        Validate->>Layout: Load and validate selected layout
         Validate-->>CLI: Part, kind, and group report
     else parts
         CLI->>Export: Run part export
-        Export->>Config: Load assembly schema
-        Export->>Assembly: build_all(config)
-        Assembly-->>Export: All Part objects
-        Export->>Layout: Load offsets, groups, and colors
+        Export->>Assembly: load_assembly()
+        Assembly->>Config: Load and validate schema
+        Assembly->>Layout: Load and validate offsets and omissions
+        Assembly-->>Export: All Part objects and layout
+        Export->>Output: Remove earlier part STEP files
         Export->>Output: Part STEP files and manifest.csv
     else clean
         CLI->>Output: Remove reproducible generated files
@@ -173,9 +174,10 @@ sequenceDiagram
     participant FFmpeg
     participant Output as nb3/out/
 
-    CLI->>Export: Export exploded part catalog
-    Export->>Assembly: Build common Part list
-    Export->>Layout: Apply enabled groups, offsets, and colors
+    CLI->>Export: Run the same export as nb3 parts
+    Export->>Assembly: load_assembly()
+    Assembly->>Layout: Load offsets and omissions
+    Assembly-->>Export: Common Part list and layout
     Export->>Parts: STEP per part + manifest.csv
     CLI->>FreeCAD: Run temporary macro with manifest and frame settings
     loop Animation frames
@@ -202,12 +204,12 @@ renderers.
 ├── tests/                      # unit tests and assembly parity baseline
 └── nb3/
     ├── assembly.toml           # normalization, physical placement, colors
-    ├── layouts/exploded.toml   # exploded offsets, omissions, view colors
+    ├── exploded.toml           # exploded offsets and omissions
     ├── SOURCES.md              # source provenance and approximations
     ├── src/                    # authoritative KiCad/DXF and part sources
     ├── out/                    # reproducible generated output
     └── scripts/
-        ├── assemble.py         # joins configured and generated parts
+        ├── assemble.py         # builds all parts and loads the layout
         ├── assembly_config.py  # strict assembly TOML schema
         ├── assembly_loader.py  # STEP normalization and transforms
         ├── layout.py           # strict layout loader

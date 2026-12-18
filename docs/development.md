@@ -28,64 +28,27 @@ must be available on `PATH`.[^freecad][^ffmpeg]
 
 ## Commands
 
-```bash
-uv run nb3 validate
-uv run nb3 validate --layout assembled
-uv run nb3 parts
-uv run nb3 parts --layout assembled
-uv run nb3 build --layout exploded
-uv run nb3 build --layout assembled
-uv run nb3 build --layout exploded --resolution 1800
-uv run nb3 animate
-uv run nb3 animate --format gif
-uv run nb3 animate --format gif --duration 5 --resolution 1600
-uv run nb3 clean
-```
+The standalone [command reference](commands.md) lists every `nb3` command,
+option, default, dependency, and generated filename. Use it as the single
+lookup page for running the project.
 
-`uv run nb3 --help` and `uv run nb3 <command> --help` are authoritative for
-available options.
+## Generated-output policy
 
-### Defaults
-
-| Command | Defaults |
-| --- | --- |
-| `validate` | exploded layout |
-| `parts` | exploded layout |
-| `build` | exploded layout, 7000-pixel PNG width |
-| `animate` | MP4, 1200 × 900, 4 seconds, 30 fps |
-
-Animation width must be even. Height is calculated at 4:3 and made even for
-the video encoder.
-
-## Generated outputs
-
-All reproducible deliverables go under `nb3/out/`:
-
-```text
-NB3_<layout>.step
-NB3_<layout>.svg
-NB3_<layout>_<resolution>.png
-NB3_exploded_animation_<resolution>.mp4
-NB3_exploded_animation_<resolution>.gif
-parts/<part>.step
-parts/manifest.csv
-```
-
-`parts` exports every built part. The manifest records names, groups, kinds,
-colors, exploded offsets, and whether each group is enabled by the selected
-layout. The FreeCAD animation macro imports only rows marked as enabled.
-
-`uv run nb3 clean` removes generated deliverables. Files under `nb3/src/` are
-never generated and must not be cleaned.
+All reproducible deliverables go under `nb3/out/`. The command reference lists
+their exact names. `uv run nb3 clean` removes generated deliverables; files
+under `nb3/src/` are source material and are never cleaned.
 
 ## Layout behavior
 
-`--layout exploded` loads `nb3/layouts/exploded.toml`. `--layout assembled`
+Only `build` has a layout option; `validate`, `parts`, and `animate` always use
+`exploded.toml`.
+
+`--layout exploded` loads `nb3/exploded.toml`. `--layout assembled`
 synthesizes all built groups with zero offsets; it does not read an assembled
 TOML file.
 
-Layout validation rejects invalid TOML, malformed offsets, colors other than a
-quoted `#RRGGBB`, and unknown settings. A group absent from `exploded.toml` is
+Layout validation rejects invalid TOML, malformed offsets, colors (set those in
+`assembly.toml`), and unknown settings. A group absent from `exploded.toml` is
 an intentional omission. An entry for an optional group not currently built is
 reported as “Not built” and ignored.
 
@@ -95,10 +58,9 @@ reported as “Not built” and ignored.
   rules: `nb3/scripts/parts.py`.
 - Generated geometry and mounting relationships:
   `nb3/scripts/subassemblies/`.
-- Physical placement, imported models, parent frames, and shared colors:
+- Physical placement, imported models, parent frames, and colors:
   `nb3/assembly.toml`.
-- Exploded offsets, omissions, and illustration-only colors:
-  `nb3/layouts/exploded.toml`.
+- Exploded offsets and omissions: `nb3/exploded.toml`.
 - Static projection, line hierarchy, PCB fills, alignment lines, and SVG:
   `nb3/scripts/render.py`.
 - Animation camera, framing, and material appearance:
@@ -148,7 +110,8 @@ To recreate the local environment, remove `.venv/` and run `uv sync` again.
 - **Simplified fasteners.** Threads are not modelled. The reconstructed servo
   spline has no screw hole, so the wheel-horn screw passes through it.
 - **Approximated geometry.** Consult `nb3/SOURCES.md` for current details,
-  including servo dimensions and caster spacer assumptions.
+  including servo dimensions, caster spacer assumptions, and where the
+  third-party Raspberry Pi model differs from its official drawing.
 - **Two rendering implementations.** Static technical line art and FreeCAD
   animation share assembly data but maintain separate camera and appearance
   controls. See [Rendering](rendering.md) before changing either.

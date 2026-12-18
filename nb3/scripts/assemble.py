@@ -1,7 +1,8 @@
 """Build the configured NB3 assembly as a common list of Part objects."""
 
-from assembly_config import AssemblyConfig, load_assembly_config
+from assembly_config import AssemblyConfig, AssemblyConfigError, load_assembly_config
 from assembly_loader import Part, build_configured_parts, place_subassembly
+from layout import Layout, LayoutError, load_named_layout
 from subassemblies.body_io import build_body_io
 from subassemblies.caster import build_caster
 from subassemblies.cortex_assembly import build_cortex_assembly
@@ -39,7 +40,9 @@ def build_all(config: AssemblyConfig | None = None) -> list[Part]:
     known |= {instance.subassembly for instance in config.instances.values()}
     unknown = sorted(set(config.subassemblies) - known)
     if unknown:
-        raise ValueError("Subassembly block(s) match no builder: " + ", ".join(unknown))
+        raise AssemblyConfigError(
+            "Subassembly block(s) match no builder: " + ", ".join(unknown)
+        )
     parts = []
     for name, builder in GENERATED_BUILDERS:
         if name in config.subassemblies:
@@ -51,7 +54,7 @@ def build_all(config: AssemblyConfig | None = None) -> list[Part]:
         part.name for part in configured if part.name in procedural_names
     )
     if duplicate_names:
-        raise ValueError(
+        raise AssemblyConfigError(
             "Configured instance name(s) duplicate procedural parts: "
             + ", ".join(duplicate_names)
         )
@@ -59,9 +62,22 @@ def build_all(config: AssemblyConfig | None = None) -> list[Part]:
     return parts
 
 
-if __name__ == "__main__":
-    built = build_all()
-    invalid = [part.name for part in built if not part.shape.isValid()]
-    print("parts", len(built), "invalid", invalid)
-    from collections import Counter
-    print(Counter(part.kind for part in built))
+def load_assembly(
+    layout_name: str = "exploded",
+) -> tuple[AssemblyConfig, list[Part], Layout]:
+    """Load assembly.toml, build every part and load the layout.
+
+    Shared by every command. A mistake in either TOML file stops with a short message.
+    """
+
+    try:
+        config = load_assembly_config()
+        parts = build_all(config)
+        layout = load_named_layout(
+            layout_name, (part.group for part in parts), config.colors
+        )
+    except AssemblyConfigError as exc:
+        raise SystemExit(f"Assembly configuration error: {exc}") from exc
+    except LayoutError as exc:
+        raise SystemExit(f"Layout error: {exc}") from exc
+    return config, parts, layout

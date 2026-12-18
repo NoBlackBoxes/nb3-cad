@@ -26,12 +26,11 @@ class LayoutTests(unittest.TestCase):
         result = self.load(
             """
             [groups]
-            body = [0, 1.5, -2, "#B8D8FF"]
+            body = [0, 1.5, -2]
             """
         )
 
         self.assertEqual(result.groups["body"], (0.0, 1.5, -2.0))
-        self.assertEqual(result.colors, {"body": "#b8d8ff"})
         self.assertEqual(result.omitted_groups, ("speaker",))
 
     def test_group_not_built_is_ignored_and_reported(self):
@@ -40,16 +39,15 @@ class LayoutTests(unittest.TestCase):
             """
             [groups]
             body = [0, 0, 0]
-            charger = [0, 0, -52, "#123456"]
+            charger = [0, 0, -52]
             """
         )
 
         self.assertEqual(result.groups, {"body": (0.0, 0.0, 0.0)})
-        self.assertEqual(result.colors, {})
         self.assertEqual(result.ignored_groups, ("charger",))
 
     def test_offset_requires_three_finite_numbers(self):
-        for offset in ("[0, 0]", "[0, true, 2]", "[0, nan, 2]", "[0, 0, 0, 0, 0]"):
+        for offset in ("[0, 0]", "[0, true, 2]", "[0, nan, 2]", "[0, 0, 0, 0]"):
             with self.subTest(offset=offset), self.assertRaises(LayoutError):
                 self.load(f"[groups]\nbody = {offset}\n")
 
@@ -69,12 +67,9 @@ class LayoutTests(unittest.TestCase):
                 """
             )
 
-    def test_color_requires_hex_rgb(self):
-        for color in ('"red"', '"#12345"', '"#12345678"', "123456"):
-            with self.subTest(color=color), self.assertRaisesRegex(
-                LayoutError, "#RRGGBB"
-            ):
-                self.load(f"[groups]\nbody = [0, 0, 0, {color}]\n")
+    def test_color_is_rejected(self):
+        with self.assertRaisesRegex(LayoutError, "colors are set in assembly.toml"):
+            self.load('[groups]\nbody = [0, 0, 0, "#123456"]\n')
 
     def test_assembled_layout_is_synthesized_from_the_assembly(self):
         result = load_named_layout(
@@ -90,17 +85,13 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(result.colors, {"body": "#123456"})
         self.assertEqual(result.omitted_groups, ())
 
-    def test_layout_colors_override_assembly_colors(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "exploded.toml"
-            path.write_text(
-                '[groups]\nbody = [0, 0, 1, "#abcdef"]\n', encoding="utf-8"
-            )
-            result = load_layout(
-                path, ("body",), base_colors={"body": "#123456"}
-            )
+    def test_exploded_layout_uses_the_assembly_colors(self):
+        result = load_named_layout(
+            "exploded", ("body",), {"body": "#123456", "typo": "#123456"}
+        )
 
-        self.assertEqual(result.colors, {"body": "#abcdef"})
+        self.assertEqual(result.colors, {"body": "#123456"})
+        self.assertIn("typo", result.ignored_groups)
 
 
 if __name__ == "__main__":

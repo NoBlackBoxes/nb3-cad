@@ -91,10 +91,10 @@ also live in `render.py`.
 
 ## 4. FreeCAD animation
 
-`uv run nb3 animate` first exports one STEP per enabled part plus
-`manifest.csv`. A temporary FreeCAD macro then:
+`uv run nb3 animate` first runs the same export as `uv run nb3 parts`:
+one STEP per built part plus `manifest.csv`. A temporary FreeCAD macro then:
 
-1. imports each part;
+1. imports each part whose group is in `exploded.toml`;
 2. applies its configured color;
 3. interpolates every group from zero to its exploded offset;
 4. saves one PNG per frame.
@@ -139,7 +139,6 @@ The appearance controls are near the top of
 
 | Setting | Effect |
 | --- | --- |
-| `CAMERA` | `"Orthographic"` to match the drawing or `"Perspective"` for photographic depth |
 | `VIEW` | Camera orientation quaternion |
 | `MARGIN` | Empty border around the full assembled-to-exploded motion |
 | `SHADE` | Curved-surface contrast; `0` is flat and `1` is strongest |
@@ -151,10 +150,8 @@ width, duration, and file format are command options.
 
 ## 7. Colors and layouts
 
-- Physical colors shared by assembled and exploded outputs belong in
-  `[colors]` in `assembly.toml`.
-- A fourth value in an `exploded.toml` group entry is an illustration-only
-  override: `[dx, dy, dz, "#RRGGBB"]`.
+- All group colors are set in `[colors]` in `assembly.toml` and apply to both
+  assembled and exploded outputs. `exploded.toml` holds only offsets.
 - When a colored group contains a `kind = "board"` part, only visible PCB top
   surfaces receive that group color. This avoids coloring pins and connectors.
 - A board with no configured color uses the static renderer's light-gray PCB

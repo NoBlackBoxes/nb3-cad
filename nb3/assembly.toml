@@ -1,22 +1,35 @@
 schema_version = 1
 
-# Physical group colors shared by assembled and exploded outputs. A color on a
-# PCB group applies only to its visible board surface.
+# Group colors, the only place they are set; assembled and exploded outputs share
+# them. A color on a PCB group applies only to its visible board surface. Boards
+# without a color are light gray.
 [colors]
+chg_standoff = "#666699"
 pwr_standoff = "#666699"
 power = "#ffd6a5"
 pi_lower = "#666699"
 pi = "#2e8b57"
 pi_upper = "#666699"
+cortex = "#fffafa"
+camera_plate = "#fffafa"
 camera = "#2e8b57"
+spk_bracket = "#fffafa"
 spk_hexstand = "#666699"
 speaker = "#696969"
 mouth = "#ffd6a5"
 ear_L = "#ffd6a5"
 ear_R = "#ffd6a5"
+halfboard = "#fffafa"
 nano = "#2e8b57"
+mini_mid_L = "#fffafa"
+mini_mid_R = "#fffafa"
+mini_spinal_L = "#fffafa"
+mini_spinal_R = "#fffafa"
+caster_spacer = "#fffafa"
 servo_R = "#8c92ac"
 servo_standoff_R = "#666699"
+servo_strap_R = "#fffafa"
+servo_strap_L = "#fffafa"
 wheel_R = "#353839"
 servo_L = "#8c92ac"
 servo_standoff_L = "#666699"

@@ -5,14 +5,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 import math
 from pathlib import Path
-import re
 import tomllib
 from typing import Iterable
 
 
-LAYOUTS_DIR = Path(__file__).resolve().parent.parent / "layouts"
 LAYOUT_NAMES = ("exploded", "assembled")
-EXPLODED_LAYOUT = LAYOUTS_DIR / "exploded.toml"
+EXPLODED_LAYOUT = Path(__file__).resolve().parent.parent / "exploded.toml"
 
 
 class LayoutError(ValueError):
@@ -34,7 +32,7 @@ class Layout:
 def load_layout(
     path: str | Path,
     known_groups: Iterable[str],
-    base_colors: dict[str, str] | None = None,
+    colors: dict[str, str] | None = None,
 ) -> Layout:
     """Read a layout and validate it against the assembly's group names."""
 
@@ -60,13 +58,12 @@ def load_layout(
         raise LayoutError(f"Layout must enable at least one group: {layout_path}")
 
     groups: dict[str, tuple[float, float, float]] = {}
-    colors = dict(base_colors or {})
-    for name, raw_group in raw_groups.items():
-        if not isinstance(raw_group, list) or len(raw_group) not in (3, 4):
+    for name, raw_offset in raw_groups.items():
+        if not isinstance(raw_offset, list) or len(raw_offset) != 3:
             raise LayoutError(
-                f"Layout group {name!r} must contain three offsets and an optional color"
+                f"Layout group {name!r} must contain three offsets "
+                "(colors are set in assembly.toml)"
             )
-        raw_offset = raw_group[:3]
         if any(
             isinstance(value, bool) or not isinstance(value, (int, float))
             for value in raw_offset
@@ -76,16 +73,9 @@ def load_layout(
         if not all(math.isfinite(value) for value in offset):
             raise LayoutError(f"Layout group {name!r} contains a non-finite offset")
         groups[name] = offset
-        if len(raw_group) == 4:
-            color = raw_group[3]
-            if (
-                not isinstance(color, str)
-                or re.fullmatch(r"#[0-9A-Fa-f]{6}", color) is None
-            ):
-                raise LayoutError(f"Layout color {name!r} must use #RRGGBB format")
-            colors[name] = color.lower()
 
     known = set(known_groups)
+    colors = dict(colors or {})
     ignored = tuple(sorted((set(groups) | set(colors)) - known))
     return Layout(
         name=layout_path.stem,
@@ -100,14 +90,14 @@ def load_layout(
 def load_named_layout(
     name: str,
     known_groups: Iterable[str],
-    base_colors: dict[str, str] | None = None,
+    colors: dict[str, str] | None = None,
 ) -> Layout:
     """Load the exploded layout or synthesize the assembled layout."""
 
     if name not in LAYOUT_NAMES:
         raise LayoutError(f"Unknown layout: {name}")
     known = set(known_groups)
-    colors = dict(base_colors or {})
+    colors = dict(colors or {})
     if name == "exploded":
         return load_layout(EXPLODED_LAYOUT, known, colors)
     return Layout(

@@ -19,11 +19,9 @@ import FreeCAD as App
 import FreeCADGui as Gui
 import Part
 
-# "Orthographic" matches render.py's parallel projection; "Perspective" adds depth.
-CAMERA = "Orthographic"
 # render.py's front-right-above view, as a quaternion (x, y, z, w).
 VIEW = App.Rotation(0.1759199, 0.4247082, 0.8204732, 0.3398511)
-# Empty border around the model (orthographic only), as a fraction of the frame.
+# Empty border around the model, as a fraction of the frame.
 MARGIN = 0.04
 # Outline strength of curved parts: how much darker a curved surface gets towards
 # its edge than a flat face. 0 = none (curved outlines vanish), 1 = strongest.
@@ -58,14 +56,6 @@ def face_light() -> float:
     view = VIEW.multVec(App.Vector(0, 0, -1))
     cosine = (abs(view.x) + abs(view.y) + abs(view.z)) / 3
     return intensity * color * cosine
-
-
-def camera(kind: str, extra: str = "") -> str:
-    # view.setCamera() takes an Open Inventor camera and applies it immediately
-    # (view.setCameraOrientation() would only apply after the framing below).
-    axis = VIEW.Axis
-    return (f"#Inventor V2.1 ascii\n{kind}Camera {{ "
-            f"orientation {axis.x} {axis.y} {axis.z} {VIEW.Angle} {extra} }}")
 
 
 def main() -> None:
@@ -131,35 +121,30 @@ def render() -> None:
 
     document.recompute()
     view = Gui.activeDocument().activeView()
-    if CAMERA == "Orthographic":
-        # Fit the screen-space box around every part's bounding box, assembled
-        # and exploded. Parts move in straight lines, so every frame fits too.
-        right, up = VIEW.multVec(App.Vector(1, 0, 0)), VIEW.multVec(App.Vector(0, 1, 0))
-        xs, ys = [], []
-        for obj, offset in objects:
-            box = obj.Shape.BoundBox
-            for shift in (App.Vector(), App.Vector(*offset)):
-                for corner in range(8):
-                    point = box.getPoint(corner) + shift
-                    xs.append(point.dot(right))
-                    ys.append(point.dot(up))
-        centre = right * (min(xs) + max(xs)) / 2 + up * (min(ys) + max(ys)) / 2
-        size = max(max(ys) - min(ys), (max(xs) - min(xs)) * height / width) / (1 - 2 * MARGIN)
-        # Back the camera away from the centre along the view axis, clear of the model.
-        position = centre + VIEW.multVec(App.Vector(0, 0, 1)) * 2 * size
-        view.setCamera(camera(
-            "Orthographic",
-            f"position {position.x} {position.y} {position.z} "
-            f"height {size} focalDistance {2 * size}",
-        ))
-    else:
-        # Fit once to the fully exploded state and keep that framing. FreeCAD's
-        # default fit is very loose, so 0.75 fills the frame more tightly.
-        view.setCamera(camera("Perspective"))
-        for obj, offset in objects:
-            obj.Placement.Base = App.Vector(*offset)
-        document.recompute()
-        view.fitAll(0.75)
+    # Fit the screen-space box around every part's bounding box, assembled
+    # and exploded. Parts move in straight lines, so every frame fits too.
+    right, up = VIEW.multVec(App.Vector(1, 0, 0)), VIEW.multVec(App.Vector(0, 1, 0))
+    xs, ys = [], []
+    for obj, offset in objects:
+        box = obj.Shape.BoundBox
+        for shift in (App.Vector(), App.Vector(*offset)):
+            for corner in range(8):
+                point = box.getPoint(corner) + shift
+                xs.append(point.dot(right))
+                ys.append(point.dot(up))
+    centre = right * (min(xs) + max(xs)) / 2 + up * (min(ys) + max(ys)) / 2
+    size = max(max(ys) - min(ys), (max(xs) - min(xs)) * height / width) / (1 - 2 * MARGIN)
+    # Back the camera away from the centre along the view axis, clear of the model.
+    position = centre + VIEW.multVec(App.Vector(0, 0, 1)) * 2 * size
+    # Parallel projection, like render.py. setCamera() takes an Open Inventor camera
+    # and applies it immediately.
+    axis = VIEW.Axis
+    view.setCamera(
+        "#Inventor V2.1 ascii\nOrthographicCamera { "
+        f"orientation {axis.x} {axis.y} {axis.z} {VIEW.Angle} "
+        f"position {position.x} {position.y} {position.z} "
+        f"height {size} focalDistance {2 * size} }}"
+    )
     Gui.updateGui()
 
     frames_dir.mkdir(parents=True, exist_ok=True)
